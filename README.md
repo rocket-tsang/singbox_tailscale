@@ -2,7 +2,25 @@
 
 SBTS 是一个在浏览器本地运行的配置生成器。填写一个 Tailscale 出口节点，选择入站协议，即可预览、复制或下载 YAML 和 JSON 用户配置。
 
-**当前版本只提供 Web 配置器。** 导出的文件使用 SBTS v1 格式，不能直接交给 sing-box 运行。将用户配置转换为运行配置、生成证书和部署 Linux 服务的 Go CLI 尚未实现。
+**目前提供 Web 配置器和 Go 离线 CLI。** 网页导出 SBTS v1 文件，由 CLI 转换为 sing-box JSON。安装内核、管理 systemd 和联网检测留待后续阶段。
+
+## 使用 CLI
+
+在仓库根目录用 Go 1.24 或更新版本构建。以下命令以 Linux 为例，使用网页下载的 config.yaml，也支持 config.json。可用 [虚构样例](configs/example.yaml) 试跑，请勿直接部署样例。
+
+```sh
+go build -o sbts ./cmd/sbts
+./sbts validate -c config.yaml
+./sbts generate -c config.yaml -o sing-box.json
+sing-box check -c sing-box.json
+```
+
+前三条命令无需安装 sing-box。最后一条需要单独安装内核，本项目以 1.14.11 做过静态检查。输入的 sing_box_version 仅作部署元数据，当前不会自动下载或切换版本。
+
+- 输出目录须已存在。使用独立的输出路径，勿将输出文件提交到仓库。JSON 包含明文密钥和内嵌 PEM，Linux 新文件权限为 0600。
+- 显式指定的协议凭据优先。同一路径再次生成会复用仍在输出中的凭据和匹配名称的未过期证书。移除协议后再添加可能生成新凭据，请事先备份。换新输出路径会生成新的缺省凭据。
+- Reality 使用独立 X25519 密钥，默认以证书名称作为握手域名，请按实际目标设置。VMess 使用 WS，默认路径 /vmess，未启用 TLS。其余三种协议共用一年期自签证书。
+- 所有入站及最终路由指向绑定 Tailscale 接口的 direct-via-tailscale。代理域名解析使用经该出站访问的 1.1.1.1。关闭 IPv6 时通配监听切换为 0.0.0.0，域名仅解析 IPv4。静态检查无法证明 Linux 实际出口或断线行为。
 
 ## 快速使用
 

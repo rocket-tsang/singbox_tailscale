@@ -1,6 +1,12 @@
 # SBTS 开发进度
 
-记录日期为 2026-12-25。当前里程碑是可独立使用的静态配置网页。按现有安排，Go CLI 延后开发。
+记录日期为 2026-12-25。当前里程碑为静态网页与第一阶段离线 Go CLI。
+
+## CLI 第一阶段
+
+- 已实现 validate、generate、五协议入站、单 Tailscale endpoint、接口绑定、DNS、随机凭据、Reality 密钥、自签证书和同路径凭据复用。
+- Go 测试通过。Windows amd64 和 Linux amd64、arm64 编译成功。通过网页模型导出的两种格式在 Windows 上完成 CLI 转换，均通过 sing-box 1.14.11 check。
+- 尚未在 Linux 联网运行。实际出口、DNS 路径和断线时是否回落仍待验证。
 
 ## 已实现
 
@@ -32,6 +38,6 @@
 
 - 固定并验证 sing-box 版本，约定 CLI 如何处理空凭据、首次注册与已有 Tailscale 状态。当前网页始终要求 Auth Key。
 - 验证单出口方案。分别检查 TCP、UDP、DNS 的实际路径和出口离线时是否发生直连回落，确认宿主机管理网络不受影响。
-- 实现 Go CLI、运行配置生成、自签证书、Reality 密钥、sing-box check、systemd 服务管理、备份和回滚。
+- 实现安装、自动调用 sing-box check、systemd 服务管理、备份和回滚。
 
 以上部署任务尚未实现。具体范围见[开发需求](DEVELOPMENT-PROMPT.md)，使用方法见 [README](README.md)。

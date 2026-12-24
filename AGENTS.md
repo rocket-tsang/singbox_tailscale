@@ -5,8 +5,8 @@
 ## 开始工作
 
 1. 阅读 [README](README.md) 和 [PROGRESS](PROGRESS.md)，再检查 `git status --short`。保留与当前任务无关的本地修改。
-2. 当前可运行代码位于 `config-web/`。[架构](ARCHITECTURE.md) 和 [开发需求](DEVELOPMENT-PROMPT.md) 包含未来规划，判断实际行为时核对源码和测试。
-3. 当前迭代聚焦 Web。用户明确启动 CLI 任务后再扩展 Linux 部署部分。网页改动无需连接真实 Tailscale 网络。
+2. Web 位于 config-web，Go CLI 入口位于 cmd/sbts，配置模型与生成逻辑位于 internal/config。架构和开发需求文档包含未来规划。
+3. 当前 CLI 仅做离线校验和生成。测试用虚构凭据，无需连接真实 Tailscale 网络。
 
 ## 文件职责
 
@@ -30,6 +30,8 @@
 - 修改源文件后重新构建，勿直接编辑 dist。统一使用 pnpm 管理依赖，只维护 pnpm-lock.yaml。
 
 ## 验证与交付
+
+Go 改动在仓库根目录执行 `go test ./...` 和 `go build -o dist/sbts ./cmd/sbts`。修改 v1 模型时同步检查前后端字段，并在安装前端依赖后运行 `node config-web/cli.test.mjs ./dist/sbts`。Windows 使用 .exe 后缀。可追加 sing-box 可执行文件路径做离线检查。
 
 在 `config-web/` 下运行。首次安装依赖使用 `pnpm install --frozen-lockfile`，开发预览使用 `pnpm run dev`。
 

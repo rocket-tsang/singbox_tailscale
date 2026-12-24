@@ -1,0 +1,22 @@
+schema_version: 1
+server: {listen: "::", enable_ipv6: true}
+tls: {mode: self_signed, server_name: example.com}
+tailscale:
+  tag: tailscale-main
+  hostname: singbox-node
+  auth_key: tskey-auth-test-only
+  state_directory: /var/lib/sing-box/tailscale
+  exit_node: 100.64.0.1
+  exit_node_allow_lan_access: false
+  accept_routes: false
+  advertise_routes: []
+  ephemeral: false
+  system_interface: true
+  system_interface_name: tailscale-main
+  system_interface_mtu: 1280
+protocols:
+  vless_reality: {enabled: true, listen_port: 33447}
+  vmess_ws: {enabled: true, listen_port: 2082}
+  hysteria2: {enabled: true, listen_port: 14992}
+  tuic: {enabled: true, listen_port: 50046}
+  anytls: {enabled: true, listen_port: 63067}
