@@ -42,7 +42,7 @@ server:
   enable_ipv6: true
 tls:
   mode: self_signed
-  server_name: example.com
+  server_name: apple.com
 tailscale:
   tag: tailscale-main
   auth_key: "<首次注册时填写>"

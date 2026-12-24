@@ -1,0 +1,448 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./App.svelte";
+@custom-variant dark (&:where(html:not(.light), html:not(.light) *));
+@layer components {
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #0b1019;
+  color: #ebf1fb;
+  font:
+    14px system-ui,
+    "Microsoft YaHei",
+    sans-serif;
+}
+header,
+article,
+button,
+input {
+  background: #141b26;
+}
+header {
+  border-bottom: 1px solid #263141;
+}
+nav,
+main {
+  width: calc(100% - 2 * clamp(14px, 2.2vw, 44px));
+  margin: auto;
+}
+nav,
+section,
+h2,
+button,
+.brand,
+.local,
+.row,
+summary,
+.input,
+footer,
+.tabs,
+i {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+nav {
+  height: 64px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+}
+i,
+.primary,
+.switch[aria-checked="true"] {
+  background: #159580;
+  color: white;
+  border-color: transparent;
+}
+i {
+  padding: 9px;
+  border-radius: 11px;
+}
+i svg {
+  width: 22px;
+  height: 22px;
+}
+.brand {
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+.local,
+small,
+.tabs,
+section div + button,
+summary svg:last-child,
+.row input {
+  margin-left: auto;
+}
+.local {
+  color: #66e4c7;
+  margin-right: 14px;
+}
+.sub,
+p,
+.hint {
+  color: #a3b1c5;
+}
+.sub {
+  border-left: 1px solid #334256;
+  padding-left: 16px;
+  margin-left: 6px;
+}
+button,
+input {
+  border: 1px solid #344155;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+button,
+summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+button:hover,
+summary:hover {
+  filter: brightness(1.22);
+}
+section {
+  margin: 20px 0;
+}
+h1 {
+  font-size: 25px;
+  margin: 0;
+}
+p {
+  margin: 8px 0 0;
+  line-height: 1.6;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.13fr 1fr;
+  gap: 20px;
+  padding-bottom: 20px;
+}
+.grid > * {
+  min-width: 0;
+}
+article,
+.code {
+  border-radius: 16px;
+  border: 1px solid #283548;
+  box-shadow: 0 5px 20px #0002;
+  overflow: hidden;
+}
+article {
+  padding: 21px 24px;
+  margin-bottom: 20px;
+}
+h2 {
+  font-size: 17px;
+  margin: 0 0 18px;
+}
+article h2 svg {
+  color: #57dfc0;
+  width: 21px;
+  height: 21px;
+}
+small,
+.badge {
+  font-size: 12px;
+  border-radius: 6px;
+  background: #123731;
+  color: #74e9ca;
+  padding: 4px 9px;
+  font-weight: 500;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.wide {
+  grid-column: 1/-1;
+}
+label {
+  min-width: 0;
+  font-size: 13px;
+}
+input:not([type="checkbox"]):not([hidden]) {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  font-size: 14px;
+}
+input:focus {
+  outline: 2px solid #33b8a5;
+}
+input {
+  accent-color: #56dec1;
+}
+.input {
+  position: relative;
+}
+.input button {
+  position: absolute;
+  right: 4px;
+  top: 9px;
+  border: none;
+  color: #afc0d7;
+}
+.input input {
+  padding-right: 50px;
+}
+em {
+  color: #ff927f;
+}
+summary {
+  color: #b0bfd2;
+  border-top: 1px solid #293444;
+  padding-top: 15px;
+  font-size: 13px;
+}
+details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.row {
+  height: 62px;
+  border-top: 1px solid #293444;
+  padding-right: 38px;
+}
+.row input[type="number"] {
+  max-width: 94px;
+  margin-top: 0;
+  padding: 7px 10px;
+}
+.switch {
+  padding: 3px;
+  width: 35px;
+  background: #475569;
+  border-radius: 30px;
+}
+.switch:after {
+  content: "";
+  background: white;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+}
+.switch[aria-checked="true"]:after {
+  margin-left: auto;
+}
+.badge {
+  background: #223044;
+  color: #afc0d7;
+  font: 11px monospace;
+}
+.extra {
+  position: relative;
+}
+.extra summary {
+  position: absolute;
+  right: 0;
+  top: -49px;
+  padding: 9px 1px 9px 12px;
+  border: 0;
+}
+.code {
+  background: #0d1420;
+  color: white;
+}
+.code h2,
+footer {
+  padding: 15px 20px;
+  margin: 0;
+  background: #182230;
+}
+.code button {
+  background: none;
+  color: #c6d3e2;
+  border: none;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.tabs {
+  background: #101e30;
+  padding: 3px;
+  gap: 0;
+  border-radius: 9px;
+}
+.tabs .active {
+  background: #385067;
+  color: white;
+}
+pre {
+  height: 55dvh;
+  overflow: auto;
+  margin: 0;
+  padding: 16px 20px;
+  font:
+    13px/1.85 Consolas,
+    monospace;
+  color: #f4cf96;
+  tab-size: 2;
+}
+u {
+  display: inline-block;
+  width: 36px;
+  color: #8295ae;
+  text-decoration: none;
+  user-select: none;
+}
+pre span {
+  color: #78dec7;
+}
+footer {
+  justify-content: space-between;
+  padding: 11px;
+}
+.hint {
+  font-size: 12px;
+  margin: 10px 0 20px;
+}
+aside b {
+  display: block;
+  margin-top: 8px;
+  color: #56dec1;
+  overflow-wrap: anywhere;
+}
+[role="status"] {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #102536;
+  color: white;
+  padding: 14px 22px;
+  border-radius: 10px;
+}
+html {
+  color-scheme: dark;
+  scrollbar-color: #39495e transparent;
+  scrollbar-width: thin;
+}
+input, .input button {
+  background: #0d141f;
+}
+input::placeholder { color: #8799b1; }
+input:disabled { opacity: .5; }
+.primary {
+  background: #60e4c5;
+  color: #082820;
+  font-weight: 650;
+}
+.code h2 svg { color: #60e4c5; }
+.tabs .active { background: #20463f; color: #86f4d9; }
+@media (min-width: 851px) and (min-height: 600px) {
+  #app, main, aside {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app { height: 100dvh; }
+  .grid { grid-template-rows: minmax(0, 1fr); }
+  .grid > div { overflow: auto; scrollbar-width: thin; }
+  article:last-child { margin-bottom: 0; }
+  aside { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .code {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  pre { height: auto; }
+  aside article { padding: 14px 20px; }
+  aside h2 { margin-bottom: 8px; }
+  .hint { margin: 8px 0 12px; }
+  aside article p, aside b { margin-top: 4px; }
+}
+@media (min-width: 851px) and (max-height: 900px) {
+  section { margin: 12px 0; }
+  section p { display: none; }
+  article { padding: 14px 18px; margin-bottom: 12px; }
+  h2 { margin-bottom: 10px; }
+  .fields { margin: 10px 0; gap: 10px; }
+  .row { height: 50px; }
+  .extra summary { top: -43px; }
+  aside article { padding: 10px 18px; }
+}
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 100%;
+    gap: 0;
+  }
+  .sub {
+    display: none;
+  }
+  section {
+    flex-wrap: wrap;
+  }
+  section div {
+    width: 100%;
+  }
+  section div + button {
+    margin-left: 0;
+  }
+  article {
+    padding: 17px;
+  }
+  .local {
+    font-size: 11px;
+    margin-right: 0;
+  }
+  .row {
+    gap: 6px;
+  }
+  .row input[type="number"] {
+    max-width: 75px;
+  }
+  .badge {
+    display: none;
+  }
+  .fields {
+    grid-template-columns: 100%;
+  }
+  nav {
+    gap: 6px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  button {
+    padding: 9px;
+  }
+  .code h2 {
+    font-size: 15px;
+  }
+}
+html.light {
+  color-scheme: light;
+  scrollbar-color: #bccad5 transparent;
+  body {background:#f3f6fa;color:#192c3b}
+  header, article, button, input, .input button, .code {
+    background:white;color:#1d3346;border-color:#d5dfe8;
+  }
+  .sub, p, .hint, summary, .input button {color:#51657a}
+  summary,.row,.sub {border-color:#dfe7ed}
+  input::placeholder {color:#657890}
+  .primary, .switch[aria-checked="true"] {background:#08796b;color:white}
+  .switch[aria-checked="false"] {background:#bac6d0}
+  small,.tabs .active {background:#d6f6eb;color:#056755}
+  .badge,.tabs {background:#e5edf4;color:#425771}
+  article h2 svg,.code h2 svg,aside b {color:#08796b}
+  .code h2,footer {background:#f8fafc}
+  .code button {color:#344e64;background:transparent}
+  .code .tabs .active {background:white;color:#08685c}
+  pre {color:#94451a}
+  pre span {color:#006f66}
+  u {color:#62768b}
+  button:hover,summary:hover {filter:brightness(.96)}
+}
+}
