@@ -123,30 +123,40 @@ export function output(
   );
   return fmt === "JSON" ? JSON.stringify(safe, null, 2) : stringify(safe);
 }
-export function issue(d: ReturnType<typeof initial>) {
+export function validate(d: ReturnType<typeof initial>) {
   const t = d.tailscale;
-  if (!t.hostname.trim() || !t.exit_node.trim() || /[<>\s]/.test(t.exit_node))
-    return "请填写主机名和出口节点";
+  const errors: Record<string, string> = {};
+  if (!t.hostname.trim()) errors.hostname = "请填写节点主机名";
+  if (!t.exit_node.trim() || /[<>\s]/.test(t.exit_node))
+    errors.exit_node = "请填写有效的出口节点";
   if (!t.auth_key.trim() || t.auth_key.startsWith("<"))
-    return "请填写 Tailscale Auth Key";
+    errors.auth_key = "请填写 Tailscale Auth Key";
+  if (!/^[\w.-]{1,15}$/.test(t.system_interface_name))
+    errors.system_interface_name = "请检查接口名称";
   if (
-    !/^[\w.-]{1,15}$/.test(t.system_interface_name) ||
     !Number.isInteger(t.system_interface_mtu) ||
     t.system_interface_mtu < 1280 ||
     t.system_interface_mtu > 65535
   )
-    return "请检查接口名称和 MTU";
-  if (
-    !z.union([z.ipv4(), z.ipv6()]).safeParse(d.server.listen).success ||
-    !d.tls.server_name.trim()
-  )
-    return "请检查监听 IP 和证书名称";
-  const ports = Object.values(d.protocols)
-    .filter((p) => p.enabled)
-    .map((p) => p.listen_port);
-  if (!ports.length) return "至少启用一个协议";
-  if (ports.some((p) => !Number.isInteger(p) || p < 1 || p > 65535))
-    return "端口应为 1–65535 的整数";
-  if (new Set(ports).size !== ports.length) return "启用的协议端口重复";
-  return "";
+    errors.system_interface_mtu = "MTU 应为 1280–65535 的整数";
+  if (!z.union([z.ipv4(), z.ipv6()]).safeParse(d.server.listen).success)
+    errors.listen = "请填写有效的监听 IP";
+  if (!d.tls.server_name.trim()) errors.server_name = "请填写证书名称";
+  const active = keys.filter((k) => d.protocols[k].enabled);
+  if (!active.length) errors.protocols = "至少启用一个协议";
+  for (const k of active) {
+    const p = d.protocols[k].listen_port;
+    if (!Number.isInteger(p) || p < 1 || p > 65535)
+      errors[k] = "端口应为 1–65535 的整数";
+    else if (
+      active.some(
+        (other) => other !== k && d.protocols[other].listen_port === p,
+      )
+    )
+      errors[k] = "端口 " + p + " 重复，请修改";
+  }
+  return errors;
+}
+export function issue(d: ReturnType<typeof initial>) {
+  return Object.values(validate(d))[0] ?? "";
 }

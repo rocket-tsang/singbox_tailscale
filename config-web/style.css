@@ -2,6 +2,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./App.svelte";
+@source "./Toast.svelte";
 @custom-variant dark (&:where(html:not(.light), html:not(.light) *));
 @layer components {
 * {
@@ -314,16 +315,14 @@ aside b {
   color: #56dec1;
   overflow-wrap: anywhere;
 }
-[role="status"] {
-  position: fixed;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #102536;
-  color: white;
-  padding: 14px 22px;
-  border-radius: 10px;
+[aria-invalid="true"] {
+  outline: 2px solid #ed5364;
+  outline-offset: 1px;
 }
+dialog { background: #182230; color: inherit; border:1px solid #48586b; }
+html.light dialog { background:white; }
+dialog::backdrop { background:#02091999; }
+
 html {
   color-scheme: dark;
   scrollbar-color: #39495e transparent;

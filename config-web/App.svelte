@@ -17,52 +17,84 @@
     FileCode2,
     Dices,
   } from "lucide-svelte";
-  import { initial, issue, read, output, names, keys, extras } from "./model";
+  import {
+    initial,
+    validate,
+    read,
+    output,
+    names,
+    keys,
+    extras,
+  } from "./model";
+  import Toast from "./Toast.svelte";
+  import { tick } from "svelte";
   import "./style.css";
   let d = $state(initial()),
     fmt = $state("YAML"),
     show = $state(false),
-    note = $state(""),
+    attempted = $state(false),
     file: HTMLInputElement;
   let t = $derived(d.tailscale),
-    error = $derived(issue(d)),
+    errors = $derived(validate(d)),
+    error = $derived(Object.values(errors)[0]),
     count = $derived(keys.filter((k) => d.protocols[k].enabled).length);
-  let timer: number;
+  let toast: Toast, dialog: HTMLDialogElement;
+  let pending = $state<ReturnType<typeof initial> | null>(null);
+  function apply(next: ReturnType<typeof initial> | null) {
+    d = next ?? initial();
+    if (!next) fmt = "YAML";
+    attempted = false;
+    show = false;
+    pending = null;
+    toast.notify(next ? "配置已导入" : "已恢复默认配置");
+  }
   let light = $state(document.documentElement.classList.contains("light"));
   function toggleTheme() {
     light = !light;
     document.documentElement.classList.toggle("light", light);
-    try { localStorage.setItem("sbts-theme", light ? "light" : "dark"); } catch {}
-  }
-  function message(s: string) {
-    note = s;
-    clearTimeout(timer);
-    timer = window.setTimeout(() => (note = ""), 4000);
+    try {
+      localStorage.setItem("sbts-theme", light ? "light" : "dark");
+    } catch {}
   }
   async function load() {
     try {
       if (file.files?.length) {
         const f = file.files[0];
         if (f.size > 500000) throw Error();
-        d = read(await f.text());
-        show = false;
-        message("配置已导入");
+        const next = read(await f.text());
+        if (JSON.stringify(d) === JSON.stringify(initial())) apply(next);
+        else {
+          pending = next;
+          dialog.showModal();
+        }
       }
     } catch {
-      message("无法导入，请检查 v1 用户配置字段和格式");
+      toast.notify("无法导入，请检查 v1 用户配置字段和格式", "error");
     } finally {
       file.value = "";
     }
   }
   async function save(copy = false) {
-    if (error) return message(error);
+    attempted = true;
+    if (error) {
+      toast.notify(error, error.includes("重复") ? "warning" : "error");
+      await tick();
+      const field = document.querySelector<HTMLElement>(
+        'main [aria-invalid="true"]',
+      );
+      const details = field?.closest("details");
+      if (details) details.open = true;
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "center" });
+      return;
+    }
     const text = output(d, fmt);
     if (copy) {
       try {
         await navigator.clipboard.writeText(text);
-        message("已复制完整配置，包含密钥");
+        toast.notify("已复制完整配置，包含密钥");
       } catch {
-        message("浏览器未允许复制，请下载文件");
+        toast.notify("浏览器未允许复制，请下载文件", "warning");
       }
       return;
     }
@@ -70,6 +102,7 @@
     a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     a.download = "config." + fmt.toLowerCase();
     a.click();
+    toast.notify("已发起下载 " + a.download);
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function random(f: string) {
@@ -88,19 +121,28 @@
       sing-box × Tailscale
     </span>
     <div class="ml-auto flex items-center gap-2 sm:gap-4">
-    <span class="hidden items-center gap-2 text-sm text-teal-700 dark:text-teal-300 md:flex"><ShieldCheck />仅本地处理</span>
-    <button class="flex h-9 items-center gap-2 px-3 text-sm hover:border-teal-500"
-      title={light ? "切换深色主题" : "切换浅色主题"}
-      aria-label={light ? "切换深色主题" : "切换浅色主题"}
-      onclick={toggleTheme}>
-      {#if light}<Moon />{:else}<Sun />{/if}
-      <span class="hidden sm:inline">{light ? "深色" : "浅色"}</span>
-    </button>
-    <button class="flex h-9 items-center gap-2 px-3 text-sm hover:border-teal-500"
-      onclick={() => file.click()}
-    >
-      <Upload />导入配置
-    </button></div><input
+      <span
+        class="hidden items-center gap-2 text-sm text-teal-700 dark:text-teal-300 md:flex"
+      >
+        <ShieldCheck />仅本地处理
+      </span>
+      <button
+        class="flex h-9 items-center gap-2 px-3 text-sm hover:border-teal-500"
+        title={light ? "切换深色主题" : "切换浅色主题"}
+        aria-label={light ? "切换深色主题" : "切换浅色主题"}
+        onclick={toggleTheme}
+      >
+        {#if light}<Moon />{:else}<Sun />{/if}
+        <span class="hidden sm:inline">{light ? "深色" : "浅色"}</span>
+      </button>
+      <button
+        class="flex h-9 items-center gap-2 px-3 text-sm hover:border-teal-500"
+        onclick={() => file.click()}
+      >
+        <Upload />导入配置
+      </button>
+    </div>
+    <input
       hidden
       type="file"
       accept=".yaml,.yml,.json"
@@ -118,11 +160,8 @@
     <button
       title="恢复默认"
       onclick={() => {
-        if (confirm("清空当前输入并恢复默认配置？")) {
-          d = initial();
-          show = false;
-          fmt = "YAML";
-        }
+        pending = null;
+        dialog.showModal();
       }}
     >
       <RotateCcw />重置
@@ -136,10 +175,16 @@
       <article>
         <h2><Waypoints />Tailscale 出口 <small>单一出口</small></h2>
         <div class="fields">
-          <label>节点主机名<input bind:value={t.hostname} /></label>
+          <label>
+            节点主机名<input
+              aria-invalid={attempted && !!errors["hostname"]}
+              bind:value={t.hostname}
+            />
+          </label>
           <label>
             出口节点 <em>*</em><input
               placeholder="节点名称或 100.x.x.x"
+              aria-invalid={attempted && !!errors["exit_node"]}
               bind:value={t.exit_node}
             />
           </label>
@@ -150,6 +195,7 @@
                 type={show ? "text" : "password"}
                 autocomplete="off"
                 placeholder="tskey-auth-…"
+                aria-invalid={attempted && !!errors["auth_key"]}
                 bind:value={t.auth_key}
               /><button title="切换密钥显示" onclick={() => (show = !show)}>
                 {#if show}<EyeOff />{:else}<Eye />{/if}
@@ -161,12 +207,27 @@
           <summary><SlidersHorizontal />高级与服务设置<ChevronDown /></summary>
           <div class="fields">
             <label>
-              接口名<input bind:value={t.system_interface_name} />
+              接口名<input
+                aria-invalid={attempted && !!errors["system_interface_name"]}
+                bind:value={t.system_interface_name}
+              />
             </label><label>
-              MTU<input type="number" bind:value={t.system_interface_mtu} />
+              MTU<input
+                type="number"
+                aria-invalid={attempted && !!errors["system_interface_mtu"]}
+                bind:value={t.system_interface_mtu}
+              />
             </label>
-            <label>监听地址<input bind:value={d.server.listen} /></label><label>
-              自签证书名称<input bind:value={d.tls.server_name} />
+            <label>
+              监听地址<input
+                aria-invalid={attempted && !!errors["listen"]}
+                bind:value={d.server.listen}
+              />
+            </label><label>
+              自签证书名称<input
+                aria-invalid={attempted && !!errors["server_name"]}
+                bind:value={d.tls.server_name}
+              />
             </label>
             <label>
               内核版本<input
@@ -200,6 +261,7 @@
             <button
               class="switch"
               role="switch"
+              aria-invalid={attempted && !!errors.protocols}
               aria-label={names[i]}
               aria-checked={p.enabled}
               onclick={() => (p.enabled = !p.enabled)}
@@ -209,6 +271,7 @@
               aria-label={names[i] + " 端口"}
               type="number"
               disabled={!p.enabled}
+              aria-invalid={attempted && !!errors[keys[i]]}
               bind:value={p.listen_port}
             />
           </div>
@@ -277,9 +340,34 @@
         <h2><Network />路由摘要</h2>
         <p>{count} 个入站 → direct-via-tailscale</p>
         <b>{t.system_interface_name} → {t.exit_node || "待填写出口节点"}</b>
-        <p>{error || "基础校验通过，实际出口需部署后验证"}</p>
+        <p class={attempted && error ? "text-rose-700 dark:text-rose-300" : ""}>
+          {error || "基础校验通过，实际出口需部署后验证"}
+        </p>
       </article>
     </aside>
   </div>
 </main>
-{#if note}<div role="status">{note}</div>{/if}
+<Toast bind:this={toast} />
+<dialog
+  bind:this={dialog}
+  aria-labelledby="confirm-title"
+  onclose={() => (pending = null)}
+  class="w-96 max-w-[85vw] rounded-2xl p-6 shadow-xl"
+>
+  <h2 id="confirm-title">
+    {pending ? "导入并覆盖当前配置？" : "恢复默认配置？"}
+  </h2>
+  <p>当前填写的内容将被替换，未导出的修改会丢失。</p>
+  <div class="mt-6 flex justify-end gap-3">
+    <button onclick={() => dialog.close()}>取消</button>
+    <button
+      class="primary"
+      onclick={() => {
+        dialog.close();
+        apply(pending);
+      }}
+    >
+      {pending ? "确认导入" : "确认重置"}
+    </button>
+  </div>
+</dialog>
