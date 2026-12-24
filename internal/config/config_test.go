@@ -22,6 +22,7 @@ func TestWeb(t *testing.T) {
 		t.Fatal("credentials changed", e)
 	}
 	var out struct {
+		Log       M
 		Inbounds  []M
 		Outbounds []M
 		Endpoints []M
@@ -35,6 +36,9 @@ func TestWeb(t *testing.T) {
 	}
 	if json.Unmarshal(data, &out) != nil || len(out.Inbounds) != 5 || len(out.Outbounds) != 1 || len(out.Endpoints) != 1 || out.Outbounds[0]["bind_interface"] != c.Tailscale.Interface || out.Route.Final != Out || len(out.Route.Rules[0].Inbound) != 5 || out.Route.Rules[0].Outbound != Out {
 		t.Fatal("routing")
+	}
+	if out.Log["disabled"] != false || out.Log["level"] != "info" || out.Log["timestamp"] != true {
+		t.Fatal("unexpected log defaults")
 	}
 	if _, e = Generate(c, []byte("{}")); e == nil {
 		t.Fatal("foreign output")

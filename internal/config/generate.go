@@ -156,6 +156,7 @@ func Generate(c Config, old []byte) ([]byte, error) {
 		strategy = "ipv4_only"
 	}
 	return json.MarshalIndent(M{
+		"log":      M{"disabled": false, "level": "info", "timestamp": true},
 		"inbounds": ins,
 		"endpoints": []any{struct {
 			Type string `json:"type"`
