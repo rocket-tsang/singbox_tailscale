@@ -64,48 +64,8 @@ func SetToken(file string) error {
 	if e != nil {
 		return e
 	}
-	token := base64.RawURLEncoding.EncodeToString(random(32))
-	var data []byte
-	if json.Valid(raw) {
-		var doc map[string]any
-		if json.Unmarshal(raw, &doc) != nil {
-			return errors.New("JSON 无效")
-		}
-		sub, ok := doc["subscription"].(map[string]any)
-		if !ok {
-			return errors.New("缺少 subscription")
-		}
-		sub["token"] = token
-		data, e = json.MarshalIndent(doc, "", "  ")
-	} else {
-		var doc yaml.Node
-		if yaml.Unmarshal(raw, &doc) != nil || len(doc.Content) != 1 {
-			return errors.New("YAML 无效")
-		}
-		root := doc.Content[0]
-		var sub *yaml.Node
-		for j := 0; j < len(root.Content); j += 2 {
-			if root.Content[j].Value == "subscription" {
-				sub = root.Content[j+1]
-			}
-		}
-		if sub == nil || sub.Kind != yaml.MappingNode {
-			return errors.New("缺少 subscription")
-		}
-		key := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "token"}
-		val := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: token, Style: yaml.DoubleQuotedStyle}
-		found := false
-		for j := 0; j < len(sub.Content); j += 2 {
-			if sub.Content[j].Value == "token" {
-				sub.Content[j+1] = val
-				found = true
-			}
-		}
-		if !found {
-			sub.Content = append(sub.Content, key, val)
-		}
-		data, e = yaml.Marshal(&doc)
-	}
+	token := NewToken()
+	data, e := WithToken(raw, token)
 	if e != nil {
 		return e
 	}
@@ -131,4 +91,56 @@ func SetToken(file string) error {
 		return errors.New("配置已变更，请重试")
 	}
 	return os.Rename(f.Name(), file)
+}
+
+func NewToken() string { return base64.RawURLEncoding.EncodeToString(random(32)) }
+
+// WithToken updates the subscription in memory without changing the input file.
+func WithToken(raw []byte, token string) ([]byte, error) {
+	var e error
+	var data []byte
+	if json.Valid(raw) {
+		var doc map[string]any
+		if json.Unmarshal(raw, &doc) != nil {
+			return nil, errors.New("JSON 无效")
+		}
+		sub, ok := doc["subscription"].(map[string]any)
+		if !ok {
+			return nil, errors.New("缺少 subscription")
+		}
+		sub["token"] = token
+		data, e = json.MarshalIndent(doc, "", "  ")
+	} else {
+		var doc yaml.Node
+		if yaml.Unmarshal(raw, &doc) != nil || len(doc.Content) != 1 {
+			return nil, errors.New("YAML 无效")
+		}
+		root := doc.Content[0]
+		var sub *yaml.Node
+		for j := 0; j < len(root.Content); j += 2 {
+			if root.Content[j].Value == "subscription" {
+				sub = root.Content[j+1]
+			}
+		}
+		if sub == nil || sub.Kind != yaml.MappingNode {
+			return nil, errors.New("缺少 subscription")
+		}
+		key := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "token"}
+		val := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: token, Style: yaml.DoubleQuotedStyle}
+		found := false
+		for j := 0; j < len(sub.Content); j += 2 {
+			if sub.Content[j].Value == "token" {
+				sub.Content[j+1] = val
+				found = true
+			}
+		}
+		if !found {
+			sub.Content = append(sub.Content, key, val)
+		}
+		data, e = yaml.Marshal(&doc)
+	}
+	if e != nil {
+		return nil, e
+	}
+	return data, nil
 }

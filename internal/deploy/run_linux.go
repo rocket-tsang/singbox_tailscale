@@ -142,6 +142,8 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 	fmt.Fprintf(out, "预期出口 %q，尚未联网验证\n", c.Tailscale.Exit)
 	mgr := systemd.Manager{Ctx: ctx}
 	d := deployment{source: fileChange{path: systemd.Source, mode: 0600}, run: fileChange{path: systemd.Config, mode: 0600}, unit: fileChange{path: systemd.UnitPath, mode: 0644}}
+	d.subUnit = fileChange{path: systemd.SubscriptionPath, mode: 0644}
+	d.online = systemd.Manager{Ctx: ctx, Subscription: true}
 	dirs := []string{core.Directory, "/etc/sbts", "/etc/systemd/system", "/var/lib/sbts", c.Tailscale.State}
 	var loadErr error
 	for _, dir := range dirs {
@@ -151,7 +153,7 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 		}
 	}
 	if loadErr == nil {
-		for _, path := range []string{systemd.Config, systemd.Source, systemd.UnitPath} {
+		for _, path := range []string{systemd.Config, systemd.Source, systemd.UnitPath, systemd.SubscriptionPath} {
 			if info, e := os.Lstat(path); e == nil && info.Sys().(*syscall.Stat_t).Uid != 0 {
 				loadErr = fmt.Errorf("文件必须属于 root：%s", path)
 				break
@@ -162,11 +164,25 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 		loadErr = d.load(mgr)
 	}
 	hostErr := checkHost(out, c, d)
-	var running []config.Config
+	var running config.Config
 	if d.state.Active {
-		running = append(running, d.previous)
+		running = d.previous
 	}
-	portsErr := probe(out, c, running...)
+	running.Subscription = d.previous.Subscription
+	running.Subscription.Enabled = d.subState.Active
+	portsErr := probe(out, c, running)
+	if c.Subscription.Enabled {
+		fmt.Fprintln(out, "计划：启用订阅服务并检查本机回环响应", c.Subscription.Address())
+		if e := trustedDir("/usr/local/bin", false); e != nil {
+			return e
+		}
+		info, e := os.Lstat("/usr/local/bin/sbts")
+		if e != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0122 != 0100 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+			return errors.New("订阅服务需要 root 管理的可执行文件 /usr/local/bin/sbts，请先安装 SBTS")
+		}
+	} else if d.subUnit.before != nil {
+		fmt.Fprintln(out, "计划：停止并禁用托管订阅服务")
+	}
 	if loadErr != nil {
 		return errors.Join(hostErr, portsErr, loadErr)
 	}
@@ -229,7 +245,7 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 	}
 	fmt.Fprintln(out, "运行配置已校验，代理服务已启用且当前运行中。Tailscale 连接和实际出口尚未验证。")
 	if c.Subscription.Enabled {
-		fmt.Fprintln(out, "订阅服务仍需独立部署。")
+		fmt.Fprintln(out, "订阅服务已启用，本机鉴权与渲染通过。运行 sudo sbts subscription urls 查看含 Token 的链接。公网 HTTPS 尚未验证。")
 	}
 	return nil
 }

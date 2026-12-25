@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	assets "sbts/deploy"
 	"sbts/internal/config"
 	"sbts/internal/systemd"
 )
@@ -58,12 +59,24 @@ func (f fileChange) restore() error {
 
 type deployment struct {
 	source, run, unit fileChange
+	subUnit           fileChange
+	online            service
+	subState          systemd.State
+	desired           config.Subscription
 	previous          config.Config
 	state             systemd.State
 }
 
+func (d *deployment) files() []*fileChange {
+	list := []*fileChange{&d.source, &d.run, &d.unit}
+	if d.online != nil {
+		list = append(list, &d.subUnit)
+	}
+	return list
+}
+
 func (d *deployment) load(s service) error {
-	for _, f := range []*fileChange{&d.source, &d.run, &d.unit} {
+	for _, f := range d.files() {
 		info, err := os.Lstat(f.path)
 		if os.IsNotExist(err) {
 			continue
@@ -84,7 +97,7 @@ func (d *deployment) load(s service) error {
 		return errors.New("发现不完整或非 SBTS 管理的部署，拒绝覆盖")
 	}
 	if installed {
-		prev, err := config.Load(d.source.path)
+		prev, err := config.ParseSource(d.source.before)
 		if err != nil {
 			return err
 		}
@@ -92,12 +105,44 @@ func (d *deployment) load(s service) error {
 	}
 	state, err := s.Inspect(installed)
 	d.state = state
+	if err == nil && d.online != nil {
+		if d.subUnit.before != nil && (!installed || !bytes.Equal(d.subUnit.before, assets.ManagedSubscription())) {
+			return errors.New("拒绝覆盖非托管的订阅服务")
+		}
+		d.subState, err = d.online.Inspect(d.subUnit.before != nil)
+	}
 	return err
 }
 
 func (d *deployment) prepare(c config.Config, raw []byte) error {
-	if token := d.previous.Subscription.Token; token != "" && token != c.Subscription.Token {
-		return errors.New("已有订阅 Token 与输入不同，请使用当前配置，避免覆盖已轮换的 Token")
+	d.desired = c.Subscription
+	d.subUnit.after = d.subUnit.before
+	if d.desired.Enabled {
+		if d.online == nil {
+			return errors.New("未配置订阅服务管理器")
+		}
+		d.subUnit.after = assets.ManagedSubscription()
+		token := d.previous.Subscription.Token
+		if d.desired.Token == "" {
+			if token == "" {
+				token = config.NewToken()
+			}
+			var err error
+			raw, err = config.WithToken(raw, token)
+			if err != nil {
+				return err
+			}
+			d.desired.Token = token
+			checked, err := config.ParseSource(raw)
+			if err != nil || checked.Subscription != d.desired {
+				return errors.New("生成的订阅配置未通过校验")
+			}
+		} else if token != "" && token != d.desired.Token {
+			return errors.New("已有订阅 Token 与输入不同，请留空以沿用当前 Token")
+		}
+		if err := d.desired.Validate(); err != nil {
+			return err
+		}
 	}
 	data, err := config.Generate(c, d.run.before)
 	if err != nil {
@@ -110,7 +155,7 @@ func (d *deployment) prepare(c config.Config, raw []byte) error {
 }
 
 func (d deployment) unchanged(s service) error {
-	for _, f := range []fileChange{d.source, d.run, d.unit} {
+	for _, f := range d.files() {
 		info, err := os.Lstat(f.path)
 		if os.IsNotExist(err) && f.before == nil {
 			continue
@@ -130,6 +175,15 @@ func (d deployment) unchanged(s service) error {
 	if state != d.state {
 		return errors.New("服务状态已变化，请重新执行部署")
 	}
+	if d.online != nil {
+		state, err = d.online.Inspect(d.subUnit.before != nil)
+		if err != nil {
+			return err
+		}
+		if state != d.subState {
+			return errors.New("订阅服务状态已变化，请重新部署")
+		}
+	}
 	return nil
 }
 
@@ -145,16 +199,23 @@ func (d *deployment) apply(s service) (err error) {
 	if err = d.unchanged(s); err != nil {
 		return err
 	}
-	first := d.unit.before == nil
+	reload := d.unit.before == nil || !bytes.Equal(d.subUnit.before, d.subUnit.after)
 	changed := !bytes.Equal(d.run.before, d.run.after)
 	var written []fileChange
 	var reloaded, enabled, started bool
+	var subStopped, subDisabled, subEnabled, subStarted bool
 	defer func() {
 		if err == nil {
 			return
 		}
 		// 先取消可能的自动重启，再恢复旧文件和原有服务状态。
 		var rollback []error
+		if subStarted {
+			rollback = append(rollback, d.online.Action("stop"))
+		}
+		if subEnabled {
+			rollback = append(rollback, d.online.Action("disable"))
+		}
 		if started {
 			rollback = append(rollback, s.Action("stop"))
 		}
@@ -170,11 +231,29 @@ func (d *deployment) apply(s service) (err error) {
 		if started && d.state.Active {
 			rollback = append(rollback, s.Action("start"))
 		}
+		if subDisabled {
+			rollback = append(rollback, d.online.Action("enable"))
+		}
+		if subStopped {
+			rollback = append(rollback, d.online.Action("start"))
+		}
 		if e := errors.Join(rollback...); e != nil {
 			err = errors.Join(err, fmt.Errorf("恢复未完成，请检查服务：%w", e))
 		}
 	}()
-	for _, f := range []fileChange{d.source, d.run, d.unit} {
+	if d.subState.Active && (!d.desired.Enabled || d.previous.Subscription.Address() != d.desired.Address()) {
+		subStopped = true
+		if err = d.online.Action("stop"); err != nil {
+			return err
+		}
+	}
+	if d.subState.Enabled && !d.desired.Enabled {
+		subDisabled = true
+		if err = d.online.Action("disable"); err != nil {
+			return err
+		}
+	}
+	for _, f := range d.files() {
 		if bytes.Equal(f.before, f.after) {
 			continue
 		}
@@ -189,9 +268,9 @@ func (d *deployment) apply(s service) (err error) {
 		if err = os.Rename(name, f.path); err != nil {
 			return err
 		}
-		written = append(written, f)
+		written = append(written, *f)
 	}
-	if first {
+	if reload {
 		reloaded = true
 		if err = s.Action("daemon-reload"); err != nil {
 			return err
@@ -219,6 +298,32 @@ func (d *deployment) apply(s service) (err error) {
 	}
 	if !state.Active || !state.Enabled {
 		return errors.New("服务未处于运行并启用状态")
+	}
+	if d.desired.Enabled {
+		if !d.subState.Enabled {
+			subEnabled = true
+			if err = d.online.Action("enable"); err != nil {
+				return fmt.Errorf("启用订阅服务：%w", err)
+			}
+		}
+		if !d.subState.Active || subStopped {
+			subStarted = true
+			if err = d.online.Action("start"); err != nil {
+				return fmt.Errorf("启动订阅服务：%w", err)
+			}
+		}
+	}
+	if d.subUnit.after != nil {
+		actual, e := d.online.Inspect(true)
+		if e != nil {
+			return e
+		}
+		if actual.Active != d.desired.Enabled || actual.Enabled != d.desired.Enabled {
+			return errors.New("订阅服务状态未达到预期")
+		}
+	}
+	if d.desired.Enabled {
+		return checkSubscription(d.desired)
 	}
 	return nil
 }

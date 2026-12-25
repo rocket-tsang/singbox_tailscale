@@ -59,7 +59,7 @@ func probe(out io.Writer, c config.Config, running ...config.Config) error {
 
 func existingBinding(b binding, previous config.Config) bool {
 	for _, old := range bindings(previous) {
-		if old.name != "subscription" && old.network == b.network && old.address == b.address {
+		if (old.name == "subscription") == (b.name == "subscription") && old.network == b.network && old.address == b.address {
 			return true
 		}
 	}

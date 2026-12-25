@@ -76,16 +76,25 @@ func LoadSource(file string) (c Config, raw []byte, err error) {
 	if e != nil {
 		return c, nil, e
 	}
-	if len(data) > 500000 || (strings.HasSuffix(file, ".json") && !json.Valid(data)) {
+	if strings.HasSuffix(file, ".json") && !json.Valid(data) {
 		return c, nil, errors.New("文件过大或 JSON 格式无效")
+	}
+	c, err = ParseSource(data)
+	return c, data, err
+}
+
+// ParseSource 在写盘前对部署副本执行与文件导入相同的严格校验。
+func ParseSource(data []byte) (c Config, err error) {
+	if len(data) > 500000 {
+		return c, errors.New("文件过大或 JSON 格式无效")
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	c.Subscription = Subscription{Listen: "127.0.0.1", Port: 18080}
 	dec.KnownFields(true)
 	if dec.Decode(&c) != nil || dec.Decode(new(any)) != io.EOF {
-		return c, nil, errors.New("无法解析 SBTS v1，检查字段名、重复键和类型")
+		return c, errors.New("无法解析 SBTS v1，检查字段名、重复键和类型")
 	}
-	return c, data, c.check()
+	return c, c.check()
 }
 
 var uuid = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
