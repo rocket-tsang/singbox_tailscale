@@ -123,6 +123,9 @@ func Uninstall(ctx context.Context, in io.Reader, out io.Writer, dry, purge bool
 			if e != nil {
 				return e
 			}
+			if host, e := SavedServer(); e == nil && host != "" {
+				remove = append(remove, serverPath)
+			}
 			remove = append(remove, d.run.path, d.source.path, d.receipt())
 		} else {
 			fmt.Fprintf(out, "保留 %s、%s 和设备状态 %q\n", d.source.path, d.run.path, d.previous.Tailscale.State)

@@ -258,3 +258,37 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 	}
 	return nil
 }
+
+const serverPath = "/etc/sbts/server.conf"
+const serverHeader = "# SBTS node entry v1\n"
+
+func SavedServer() (string, error) {
+	if err := trustedDir("/etc/sbts", false); err != nil {
+		return "", err
+	}
+	if ok, err := ownedFile(serverPath); err != nil || !ok {
+		return "", err
+	}
+	data, err := os.ReadFile(serverPath)
+	if err != nil {
+		return "", err
+	}
+	host, ok := strings.CutPrefix(string(data), serverHeader)
+	if !ok {
+		return "", errors.New("无法识别已有 server.conf，拒绝接管")
+	}
+	return strings.TrimSpace(host), nil
+}
+
+func SaveServer(host string) error {
+	if _, err := SavedServer(); err != nil {
+		return err
+	}
+	f := fileChange{path: serverPath, mode: 0600}
+	tmp, err := f.stage([]byte(serverHeader + host + "\n"))
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	return os.Rename(tmp, serverPath)
+}

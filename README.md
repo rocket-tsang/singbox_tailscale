@@ -41,6 +41,24 @@ sudo sbts status
 - 部署状态目录须为 `/var/lib/` 下的独立规范路径，默认 `/var/lib/sing-box/tailscale`，权限 0700。首次安装拒绝接管已有状态或不完整部署。重复安装保留同一路径的设备身份，复用未显式修改的协议凭据和有效证书。运行中的服务跳过原有接口和相同监听端口探测。运行配置未变时不重启，已停用的服务会重新启动并启用。
 - 更新时使用部署目录外的配置副本。启动、启用或订阅回环检查失败时会尝试恢复本次替换的文件和原服务状态，已安装的内核及产生的设备身份会保留。首次启动失败若留下状态，请检查日志并确认归属，避免误删设备身份。
 
+### 查看节点链接和二维码
+
+在 Linux 交互终端中，`sudo sbts install` 成功后会列出已启用协议的完整链接。已有安装更新 CLI 后，直接运行以下命令即可，无需重新部署。
+
+```sh
+sudo sbts node          # 全部链接
+sudo sbts qr            # 全部链接及终端二维码
+sudo sbts node 1        # 仅 VLESS Reality 链接
+sudo sbts qr 4          # TUIC 链接和二维码
+sudo sbts qr anytls     # 按协议名称选择
+```
+
+固定编号为 1 vless、2 vmess、3 hysteria2、4 tuic、5 anytls。禁用协议不占用输出行，其余编号不变。链接和二维码含连接凭据，请勿公开。终端太窄时请先加宽窗口再扫码。
+
+快捷命令默认读取 `/etc/sbts/sing-box.json`。第一次未保存入口时，程序从本机网卡尝试推荐地址，优先 IPv4，不调用外部查询服务。确认后回车，或输入客户端可访问的 IP 或域名，输入 `-` 跳过。若服务器位于 NAT 后，请手动填写实际入口。地址保存到 `/etc/sbts/server.conf`（0600），普通卸载保留，清除配置时一并删除。
+
+安装时可用 `sudo sbts install -c /root/config.yaml --server entry.example.org` 保存或更新入口。预演不会保存，非交互安装不会提示或展示链接。快捷命令的 `--server` 仅临时覆盖地址，`-c` 可指定其他服务端 JSON。重定向 `sbts node` 时每行仅输出一条链接。原有 `sbts nodes` 用法不变。
+
 ### 联动部署在线订阅
 
 在网页打开「在线订阅」，填写节点入口地址并选择订阅访问模式。使用默认路径 `/usr/local/bin/sbts` 安装 CLI，再执行上面的预演与正式安装命令。启用 `subscription.enabled` 时会自动注册、启用并启动独立的 `sbts-subscription.service`，通过本机回环请求检查鉴权和 sing-box 订阅渲染。

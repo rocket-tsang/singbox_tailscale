@@ -8,6 +8,7 @@ import (
 )
 
 func registerSubscriptions(root *cobra.Command) {
+	registerShortcuts(root)
 	group := &cobra.Command{Use: "subscription", Short: "本地与在线订阅管理"}
 	registerOnline(group)
 	root.AddCommand(group)

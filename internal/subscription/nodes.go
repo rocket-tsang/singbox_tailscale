@@ -41,20 +41,27 @@ type Node struct {
 
 var invalid = errors.New("需要 SBTS 生成的单用户服务端配置，请检查协议、认证和证书")
 
-func Parse(data []byte, server, prefix string) ([]Node, error) {
+func ValidateServer(server string) error {
 	if ip, e := netip.ParseAddr(server); e == nil {
 		if ip.IsUnspecified() || ip.Zone() != "" {
-			return nil, errors.New("入口 IP 无效")
+			return errors.New("入口 IP 无效")
 		}
 	} else {
 		if len(server) > 253 {
-			return nil, errors.New("入口域名过长")
+			return errors.New("入口域名过长")
 		}
 		for _, label := range strings.Split(server, ".") {
 			if !regexp.MustCompile("^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$").MatchString(label) {
-				return nil, errors.New("请用 --server 指定入口 IP 或域名，不含协议和端口")
+				return errors.New("请用 --server 指定入口 IP 或域名，不含协议和端口")
 			}
 		}
+	}
+	return nil
+}
+
+func Parse(data []byte, server, prefix string) ([]Node, error) {
+	if err := ValidateServer(server); err != nil {
+		return nil, err
 	}
 	if strings.ContainsAny(prefix, "\r\n\x1b") {
 		return nil, errors.New("节点名称不能包含控制符")
@@ -183,3 +190,6 @@ func (i inbound) build(server, name string) (Node, error) {
 	link.RawQuery = q.Encode()
 	return Node{name, link.String(), b, m}, nil
 }
+
+func (n Node) Protocol() string { return n.box["type"].(string) }
+func (n Node) Port() int        { return n.box["server_port"].(int) }
