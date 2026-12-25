@@ -1,28 +1,29 @@
 # singbox-ts 技术选型与架构
 
-建议用 Go 开发 Linux 部署程序，用 Svelte、Vite 和 TypeScript 开发静态配置网页。两端通过带版本号的用户配置文件交换数据。第一阶段无需 Web 后端。
+SBTS 使用 Go 实现离线 CLI 和 Linux 部署程序，使用 Svelte、Vite 和 TypeScript 实现静态配置网页。两端通过 SBTS v1 用户配置交换数据。网页无需后端，VPS 可选运行独立的在线订阅服务。
 
 ## 技术选型
 
-| 模块 | 建议 | 用途 |
+| 模块 | 实现 | 用途 |
 | --- | --- | --- |
 | Linux CLI | Go + Cobra | 编译为 amd64 和 arm64 单文件程序，组织子命令，管理文件、进程和 systemd |
-| 配置加载 | Go 结构体、encoding/json、YAML 解析库 | 统一解析两种格式，执行字段和跨字段校验。按需引入 Viper |
-| 凭据和证书 | crypto/rand、crypto/x509、google/uuid | 生成密码、证书和 UUID，Reality 密钥由匹配版本的 sing-box 生成 |
+| 配置加载 | Go 结构体、encoding/json、go.yaml.in/yaml/v3 | 统一解析两种格式，执行字段和跨字段校验 |
+| 凭据和证书 | crypto/rand、crypto/x509、crypto/ecdh | Go 生成密码、UUID、自签名证书和 Reality X25519 密钥 |
 | 配置网页 | Svelte + Vite + TypeScript | 管理动态表单、协议开关、预览和静态构建 |
 | 浏览器校验与导出 | Zod、yaml、JSON.stringify | 同一份对象生成 YAML 和 JSON，避免手工拼接 |
 
-Go CLI 在服务器上运行，目标机器无需预装 Node.js 或 Python。Node.js 仅用于前端开发和构建。网页可部署到 GitHub Pages，也可在本地通过静态服务器打开。若希望双击 HTML 离线运行，需额外配置单文件打包并测试。
+目标机器无需预装 Node.js 或 Python。Vite 通过 vite-plugin-singlefile 将网页打包为可离线打开的单文件 HTML。
 
 ## 配置边界
 
 ```text
 浏览器表单或导入文件
   → Zod 校验 → config.yaml 或 config.json
-  → Linux 上的 singbox-ts CLI
+  → sbts install（Linux）
   → 校验并补全凭据、证书和默认值
   → 生成 sing-box.json
-  → sing-box check → systemd 启动 → 实测出口
+  → sing-box check → systemd 启动代理 → 检查进程状态
+  → 可选启动订阅服务 → 回环鉴权及渲染检查
 ```
 
 用户配置描述启用哪些协议、端口、认证、证书和默认出口。完整示例见[开发 Prompt](DEVELOPMENT-PROMPT.md#用户配置示例)。最终运行配置由 Go 统一生成，包含 inbounds、endpoints、outbounds 和 route。网页只展示预期映射，运行状态由 CLI 检查。
@@ -39,28 +40,44 @@ Go CLI 在服务器上运行，目标机器无需预装 Node.js 或 Python。Nod
 
 解析和生成都在浏览器本地完成。页面不上传表单内容，不把凭据写入 localStorage。提供清空表单操作。
 
-## 建议目录
+## 发布和部署边界
+
+1. GitHub Actions 校验代码并交叉编译。正式标签触发发布，Release 中的安装脚本绑定对应 SBTS 版本，验证摘要后安装 CLI。详见[发布流程](RELEASE.md)。
+2. `sbts install --dry-run` 读取环境和已有部署，检查接口、监听端口、文件归属与服务状态。正式安装持有部署锁，复查文件和服务状态，校验或安装固定版本的 sing-box。当前支持 Linux AMD64 和 ARM64 的 1.14.11，压缩包与程序各自使用预置 SHA256。
+3. 部署程序基于旧运行 JSON 复用凭据，先对候选配置执行内核检查，再逐文件原子替换。配置未变且代理已运行时跳过重启。安装出错时尝试恢复本次替换的文件、开机启用状态与进程状态。已安装内核和生成的设备身份会保留。跨进程崩溃恢复、历史备份和手动回滚尚未实现。
+4. systemd 分别管理 `sbts-sing-box.service` 和 `sbts-subscription.service`。订阅单元引用 `/usr/local/bin/sbts`，托管副本带管理标记。关闭订阅时停止并禁用该单元。服务运行期间每次请求重新读取配置，轮换 Token 不需要重启。
+
+| 路径 | 职责 |
+| --- | --- |
+| `/opt/sbts/bin/sing-box` | 指向已校验的版本化内核 |
+| `/etc/sbts/config.yaml` | 用户配置部署副本，含订阅 Token，权限 0600 |
+| `/etc/sbts/sing-box.json` | 代理运行配置和订阅节点来源，权限 0600，订阅 Token 不写入此文件 |
+| `/var/lib/sing-box/tailscale` | 默认设备状态目录，权限 0700，重复安装保留 |
+| `/etc/systemd/system/` | 代理单元及可选的订阅单元 |
+
+代理流量按配置绑定 Tailscale 接口。控制端域名使用本地 bootstrap 解析，避免启动时依赖尚未建立的隧道。进程状态和回环订阅检查均不能证明实际出口、断线行为或公网 HTTPS 可用。
+
+## 当前目录
 
 ```text
 sing-box_ts/
-├── cmd/sbts/main.go
+├── .github/workflows/  # CI 与标签发布
+├── scripts/            # 打包、CLI 安装与模拟安装测试
+├── cmd/sbts/           # CLI 入口和子命令
 ├── docs/               # 使用手册、架构、需求与进度
-├── deploy/             # 订阅服务与反向代理示例
+├── deploy/             # 嵌入程序的订阅单元和反向代理示例
 ├── internal/
 │   ├── config/          # 数据模型、加载、校验
 │   ├── subscription/    # 节点解析、订阅渲染与 HTTP 服务
-│   ├── deploy/          # 安装、证书、文件权限和 systemd
-│   └── backup/          # 备份与回滚
+│   ├── core/            # 内核版本、下载、解包与校验
+│   ├── deploy/          # 主机检查、候选配置、服务联动和失败恢复
+│   └── systemd/         # 代理单元模板、状态检查、服务操作和日志
 ├── configs/example.yaml
-├── tests/fixtures/      # 前后端共享的脱敏样例
-├── config-web/             # 表单组件、Zod schema 和导入导出
+├── config-web/         # 表单组件、Zod schema、导入导出和 CLI 联测
 ├── go.mod
 └── README.md
 ```
 
-## 建议实现顺序
+## 待完成的工作
 
-1. 确定配置 schema 和脱敏样例，用最小配置验证单个 Tailscale 出口的 TCP、UDP、DNS 和断线行为。
-2. 实现 Go 配置加载、凭据复用、自签名证书、五种协议和最终 JSON 生成，接入 sing-box check。
-3. 实现网页表单与导入导出。用共享样例验证 YAML 和 JSON 经 CLI 解析后结果一致。
-4. 完成 Linux 安装、systemd 管理、备份回滚、客户端参数输出和端到端测试。
+真实 VPS 安装和重启验收、出口与断线验证、历史备份及手动回滚见[开发进度](PROGRESS.md)。

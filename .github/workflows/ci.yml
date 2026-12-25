@@ -26,6 +26,7 @@ jobs:
           package_json_file: config-web/package.json
       - run: go test ./...
       - run: go build -o dist/sbts ./cmd/sbts
+      - run: SBTS_TEST_CLI="$PWD/dist/sbts" go test -count=1 ./internal/deploy -run '^TestDeployedCLI$'
       - working-directory: config-web
         run: |
           pnpm install --frozen-lockfile

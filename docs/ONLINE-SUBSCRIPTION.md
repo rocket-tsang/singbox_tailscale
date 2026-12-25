@@ -44,7 +44,28 @@ Token 留空时首次启动自动生成 32 字节随机值并写回用户配置�
 
 在 VPS 本机使用下方[验证方法](#验证订阅)检查链接。前台测试结束后按 Ctrl+C 释放端口。准备公网部署时，将 `domain` 改为实际订阅域名，保留刚写入的 Token。
 
+## 与代理一起部署
+
+在使用 systemd 的 Linux VPS 上，按 [README 部署步骤](../README.md#linux-部署预演与服务安装) 将 CLI 安装到 `/usr/local/bin/sbts`。准备启用了订阅的完整用户配置。若使用此方式，无需先生成服务端 JSON，也无需手动复制单元文件。
+
+```sh
+sudo sbts install -c /root/config.yaml --dry-run
+sudo sbts install -c /root/config.yaml
+sudo sbts status
+sudo sbts subscription status
+sudo sbts subscription urls
+```
+
+正式安装会启动代理并可能注册 Tailscale 设备。订阅服务仅监听回环，安装程序向本机发送带鉴权的 HEAD 请求，检查 sing-box 格式响应，不访问外部订阅域名。默认不会在安装输出中展示链接。
+
+- 自动生成的 Token 写入 `/etc/sbts/config.yaml`，原始上传文件保持不变。更新时可留空，自动沿用已部署的最新值。不同的显式 Token 会阻止覆盖，请通过 token-reset 轮换。
+- 修改监听端口时重新启动订阅服务。仅修改名称或入口地址时，服务会在下一次请求读取部署文件。订阅与代理独立运行，单独启停订阅不会停止代理。
+- 关闭订阅并重新部署后，订阅服务停止且取消开机启动。若配置中省略订阅段，再次启用并留空 Token 会生成新链接。若曾手工安装同名单元，请先检查服务归属并备份配置，自动流程不会覆盖手工单元。
+- 初次启动或更新失败时，用 `sudo journalctl -u sbts-subscription.service -n 50 --no-pager` 检查日志。请勿公开原始日志或链接。
+
 ## Linux systemd
+
+以下为单独安装订阅服务的方式。已由 `sbts install` 托管的实例请跳过本节。
 
 以下以首次安装为例，使用 root，在含有对应架构 sbts、已启用订阅的 config.yaml、服务端 sing-box.json 和 deploy 目录的位置执行。已有安装请先备份，勿覆盖现有凭据。
 

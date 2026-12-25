@@ -9,6 +9,7 @@
 ```bash
 go test ./...
 go build -o dist/sbts ./cmd/sbts
+SBTS_TEST_CLI="$PWD/dist/sbts" go test -count=1 ./internal/deploy -run '^TestDeployedCLI$'
 (cd config-web && pnpm install --frozen-lockfile && pnpm test && pnpm run build)
 node config-web/cli.test.mjs ./dist/sbts
 shellcheck scripts/*.sh
@@ -18,6 +19,10 @@ dist/release/sbts-linux-amd64 version
 ```
 
 最后一行适用于 AMD64。安装测试使用临时目录和模拟下载，不访问 GitHub 或 Tailscale。
+
+构建后的 CLI 联测会读取临时部署文件，启动实际订阅进程，通过回环端口检查自动识别、Base64、Mihomo 和 sing-box 链接，再轮换 Token 并确认旧链接失效。Linux 上存在 `systemd-analyze` 时，Go 测试还会替换临时单元中的可执行路径并检查单元语法，不注册系统服务。
+
+本地已有测试资源时，可将 `SBTS_TEST_CORE` 设为本机 sing-box 可执行文件的绝对路径，对候选 JSON 执行离线检查。将 `SBTS_TEST_ARCHIVES` 设为两个 Linux 官方压缩包所在目录可验证真实解包和摘要。设置变量后重新执行 `go test -count=1 ./...`。这些检查不覆盖真实 VPS 的开机启动、设备注册、实际出口和公网 HTTPS。
 
 ## 正式发布
 

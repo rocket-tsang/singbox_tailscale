@@ -37,9 +37,20 @@ sudo sbts status
 - 两个命令都会检查接口名、已有 SBTS 服务文件、运行配置和 Tailscale 状态路径。发现冲突时返回非零状态。请先确认已有部署的归属，不要为通过检查而删除设备状态。
 - `sing_box_version` 留空或省略时使用 1.14.11，目前仅接受这一固定版本。安装时持有目录锁，核对预置的压缩包和程序 SHA256，仅提取指定的普通文件，执行版本与编译标签检查。安装到 `/opt/sbts/bin/sing-box-1.14.11` 并创建同目录的 `sing-box` 软链接。重复执行会校验并复用已有程序，拒绝覆盖异常文件或其他版本链接。
 - 安装程序保存校验过的输入到 `/etc/sbts/config.yaml`，生成 `/etc/sbts/sing-box.json`。两者权限均为 0600。先对候选 JSON 执行内核检查，成功后才逐个原子替换文件。生成节点时可指定 `sudo sbts nodes -c /etc/sbts/sing-box.json --server entry.example.org`，请替换示例域名。
-- 专用单元位于 `/etc/systemd/system/sbts-sing-box.service`，以 root 运行。每次启动前校验配置，异常退出后由 systemd 限速重试。安装检查开机启用和进程状态，**Tailscale 是否登录、出口和断线行为仍需独立验证**。在线订阅服务需单独部署。
+- 专用单元位于 `/etc/systemd/system/sbts-sing-box.service`，以 root 运行。每次启动前校验配置，异常退出后由 systemd 限速重试。安装检查开机启用和进程状态，**Tailscale 是否登录、出口和断线行为仍需独立验证**。
 - 部署状态目录须为 `/var/lib/` 下的独立规范路径，默认 `/var/lib/sing-box/tailscale`，权限 0700。首次安装拒绝接管已有状态或不完整部署。重复安装保留同一路径的设备身份，复用未显式修改的协议凭据和有效证书。运行中的服务跳过原有接口和相同监听端口探测。运行配置未变时不重启，已停用的服务会重新启动并启用。
-- 更新时使用部署目录外的配置副本。已有订阅 Token 时请保留当前值。启动或启用失败时会尝试恢复本次替换的文件和原服务状态，已安装的内核及产生的设备身份会保留。首次启动失败若留下状态，请检查日志并确认归属，避免误删设备身份。
+- 更新时使用部署目录外的配置副本。启动、启用或订阅回环检查失败时会尝试恢复本次替换的文件和原服务状态，已安装的内核及产生的设备身份会保留。首次启动失败若留下状态，请检查日志并确认归属，避免误删设备身份。
+
+### 联动部署在线订阅
+
+在网页打开「在线订阅」并填写客户端入口地址。使用默认路径 `/usr/local/bin/sbts` 安装 CLI，再执行上面的预演与正式安装命令。启用 `subscription.enabled` 时会自动注册、启用并启动独立的 `sbts-subscription.service`，通过本机回环请求检查鉴权和 sing-box 订阅渲染。公网 HTTPS 仍需[配置反向代理](docs/ONLINE-SUBSCRIPTION.md)。
+
+```bash
+sudo sbts subscription status
+sudo sbts subscription urls
+```
+
+链接含 Token，请勿公开。留空 Token 时首次自动生成，重复部署沿用服务器当前值。仅在需要撤销旧链接时运行 `sudo sbts subscription token-reset`，然后重新获取链接。关闭订阅后重新安装会停止托管订阅服务并取消开机启动，保留单元文件。手工安装的同名单元不会被自动接管。
 
 ### 管理代理服务
 
@@ -158,6 +169,7 @@ pnpm run build
 
 - [在线订阅部署与使用手册](docs/ONLINE-SUBSCRIPTION.md)
 - [当前进度与验收记录](docs/PROGRESS.md)
-- [技术选型与规划目录](docs/ARCHITECTURE.md)
+- [技术架构与部署目录](docs/ARCHITECTURE.md)
+- [发布流程与自动化测试](docs/RELEASE.md)
 - [完整开发需求](docs/DEVELOPMENT-PROMPT.md)
 - [开发协作约定](AGENTS.md)

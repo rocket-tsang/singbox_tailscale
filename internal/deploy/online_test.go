@@ -1,18 +1,22 @@
 package deploy
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
-	"go.yaml.in/yaml/v3"
 	"io"
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"go.yaml.in/yaml/v3"
 
 	"sbts/internal/config"
 	"sbts/internal/subscription"
@@ -25,6 +29,62 @@ type localSubscription struct {
 	dir    string
 	srv    *http.Server
 	broken bool
+}
+
+// 用刚构建的 CLI 验证实际服务入口、默认同目录读取、链接生成与热轮换。
+func TestDeployedCLI(t *testing.T) {
+	bin := os.Getenv("SBTS_TEST_CLI")
+	if bin == "" {
+		t.Skip("set SBTS_TEST_CLI to a freshly built CLI")
+	}
+	proxy, l := setupOnline(t)
+	d := onlinePlan(t, proxy, l, port(t))
+	if err := d.apply(proxy); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Action("stop"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	cmd := func(op string) *exec.Cmd {
+		return exec.CommandContext(ctx, bin, "subscription", op, "-c", d.source.path)
+	}
+	proc := cmd("serve")
+	stdout, err := proc.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = proc.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { cancel(); proc.Wait() }()
+	if _, err = bufio.NewReader(stdout).ReadString('\n'); err != nil {
+		t.Fatal("CLI subscription startup failed")
+	}
+	urls := func(s config.Subscription) {
+		out, err := cmd("urls").Output()
+		lines := strings.Fields(string(out))
+		if err != nil || len(lines) != 4 {
+			t.Fatal("unexpected CLI URL count")
+		}
+		for i, suffix := range []string{"", "/base64", "/mihomo", "/singbox"} {
+			if lines[i] != "http://"+s.Address()+"/sub/"+s.Token+suffix {
+				t.Fatal("unexpected subscription URL")
+			}
+			request(t, s, suffix, 200)
+		}
+	}
+	urls(d.desired)
+	if err = cmd("token-reset").Run(); err != nil {
+		t.Fatal(err)
+	}
+	request(t, d.desired, "", 404)
+	current, err := subscription.Settings(d.source.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	urls(current)
 }
 
 func (l *localSubscription) Action(op string) error {
