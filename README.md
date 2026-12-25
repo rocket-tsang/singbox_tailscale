@@ -2,7 +2,7 @@
 
 SBTS 是一个在浏览器本地运行的配置生成器。填写一个 Tailscale 出口节点，选择入站协议，即可预览、复制或下载 YAML 和 JSON 用户配置。
 
-**目前提供 Web 配置器、Go 离线 CLI 和可选的在线订阅服务。** 网页导出 SBTS v1 文件，由 CLI 转换为 sing-box JSON。自动安装内核、管理 sing-box 的 systemd 服务 和联网检测留待后续阶段。
+**目前提供 Web 配置器、Go 离线 CLI、可选的在线订阅服务和 Linux 内核安装。** 网页导出 SBTS v1 文件，由 CLI 转换为 sing-box JSON。自动部署运行配置、管理 sing-box 的 systemd 服务和联网检测留待后续阶段。
 
 ## Linux 安装 SBTS
 
@@ -20,6 +20,21 @@ sbts version
 
 Windows 程序和离线网页可从 [Releases](https://github.com/rocket-tsang/singbox_tailscale/releases) 下载。维护者请参阅[发布说明](docs/RELEASE.md)。
 
+## Linux 部署预演与内核安装
+
+安装好 SBTS 后，将网页导出的配置私下传到目标 Linux VPS，并限制为仅管理员可读。以下命令要求 root 权限、AMD64 或 ARM64、systemd、可访问的 TUN 字符设备和 CAP_NET_ADMIN。首次安装需能通过 HTTPS 下载 [sing-box 1.14.11 官方发布包](https://github.com/SagerNet/sing-box/releases/tag/v1.14.11)。
+
+```bash
+sudo sbts install -c /root/config.yaml --dry-run
+sudo sbts install -c /root/config.yaml
+/opt/sbts/bin/sing-box version
+```
+
+- 预演只读取环境、检查配置和短暂绑定监听端口，不下载、不写文件。VLESS、VMess、AnyTLS 和启用的订阅服务检查 TCP，Hysteria2 和 TUIC 检查 UDP。端口检查只反映当时的占用情况。
+- 两个命令都会检查接口名、已有 SBTS 服务文件、运行配置和 Tailscale 状态路径。发现冲突时返回非零状态。请先确认已有部署的归属，不要为通过检查而删除设备状态。
+- `sing_box_version` 留空或省略时使用 1.14.11，目前仅接受这一固定版本。安装时持有目录锁，核对预置的压缩包和程序 SHA256，仅提取指定的普通文件，执行版本与编译标签检查。安装到 `/opt/sbts/bin/sing-box-1.14.11` 并创建同目录的 `sing-box` 软链接。重复执行会校验并复用已有程序，拒绝覆盖异常文件或其他版本链接。
+- **安装成功仅代表内核就绪。** 这一步不会复制用户配置、生成运行 JSON、启动服务、注册 Tailscale 或更改路由。预期出口仍需实测。
+
 ## 使用 CLI
 
 在仓库根目录用 Go 1.24 或更新版本构建。以下命令以 Linux 为例，使用网页下载的 config.yaml，也支持 config.json。可用 [虚构样例](configs/example.yaml) 试跑，请勿直接部署样例。
@@ -31,7 +46,7 @@ go build -o sbts ./cmd/sbts
 sing-box check -c sing-box.json
 ```
 
-前三条命令无需安装 sing-box。最后一条需要单独安装内核，本项目以 1.14.11 做过静态检查。输入的 sing_box_version 仅作部署元数据，当前不会自动下载或切换版本。
+前三条命令无需安装 sing-box。最后一条需要已安装的内核，使用上述安装方式时可将命令中的 `sing-box` 换成 `/opt/sbts/bin/sing-box`。离线生成不会下载内核。
 
 - 默认启用日志，级别为 `info`，每条日志带时间戳。
 - 输出目录须已存在。使用独立的输出路径，勿将输出文件提交到仓库。JSON 包含明文密钥和内嵌 PEM，Linux 新文件权限为 0600。

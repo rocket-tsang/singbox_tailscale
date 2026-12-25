@@ -1,6 +1,13 @@
 # SBTS 开发进度
 
-记录日期为 2026-12-25。当前里程碑为 SBTS 自动发布与 Linux CLI 安装。
+记录日期为 2026-12-25。当前里程碑为 Linux 部署预演与 sing-box 内核安装。
+
+## 4.3.1 部署预演与 4.3.2 内核安装
+
+- 新增 `sbts install -c config.yaml --dry-run`。检查平台、权限、systemd 环境、TUN、接口、已有部署、TCP 和 UDP 监听。预演不下载、不写入。
+- 去掉预演参数后安装固定版本 1.14.11。支持 AMD64 和 ARM64，使用官方压缩包和可执行文件双重摘要、部署锁、临时目录、版本与构建标签自检以及版本化文件和软链接。现阶段只安装内核。
+- Windows 本地通过 `go test ./...`、CLI 构建、样例校验、YAML / JSON 及订阅联测。通过模拟 HTTP、回环端口测试，并将 `SBTS_TEST_ARCHIVES` 指向包含两个官方压缩包的目录，验证了实际解包和摘要。Linux AMD64、ARM64 交叉编译、AMD64 测试编译及 Linux 目标 go vet 通过。
+- Linux 专属的模拟安装、复用、失败清理和预演测试已加入 Go 测试集，本机未运行。真实 VPS 的权限、设备、下载、内核自检及重复安装待验收。
 
 ## 4.1 自动构建与 4.2 Linux 安装
 
@@ -54,8 +61,8 @@
 
 ## 后续 Linux 部署阶段
 
-- 固定并验证 sing-box 版本，约定 CLI 如何处理空凭据、首次注册与已有 Tailscale 状态。当前网页始终要求 Auth Key。
+- 约定 CLI 如何处理空凭据、首次注册与已有 Tailscale 状态。当前网页始终要求 Auth Key。
 - 验证单出口方案。分别检查 TCP、UDP、DNS 的实际路径和出口离线时是否发生直连回落，确认宿主机管理网络不受影响。
-- 实现安装、自动调用 sing-box check、systemd 服务管理、备份和回滚。
+- 实现运行配置部署、自动调用 sing-box check、systemd 服务管理、备份和回滚。
 
 以上部署任务尚未实现。具体范围见[开发需求](DEVELOPMENT-PROMPT.md)，使用方法见 [README](../README.md)。
