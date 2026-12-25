@@ -6,6 +6,16 @@ SBTS 是一个在浏览器本地运行的配置生成器。填写一个 Tailscal
 
 **第一次使用？** 跟着 [Web 图文上手指南](docs/GUIDELINE.md) 导出第一份 `config.yaml`。只体验网页时，无需安装 CLI 或准备服务器。已有配置可直接跳到 [CLI 校验与生成](#使用-cli) 或 [Linux 部署预演](#linux-部署预演与服务安装)。
 
+## 一次网页访问的请求与响应
+
+![请求从浏览器经本地代理、入口 VPS 和 Tailscale 隧道到达出口节点，再访问目标网站。响应沿相反方向返回。](docs/images/request-response.svg)
+
+部署完成后，浏览器通过本地代理客户端连接**入口 VPS**。VPS 上的 sing-box 将请求送入 Tailscale 隧道，由**出口节点**访问目标网站。网站看到的是出口节点对外使用的公网 IP。响应再经出口节点、隧道和 VPS 返回浏览器。
+
+## Web 配置器
+
+下图中的离线网页只负责生成配置，不参与上面的流量转发。点击截图查看操作步骤。
+
 [![SBTS 离线配置器，左侧填写出口和协议，右侧实时预览 YAML](docs/images/web-overview.png)](docs/GUIDELINE.md)
 
 ## Linux 安装 SBTS

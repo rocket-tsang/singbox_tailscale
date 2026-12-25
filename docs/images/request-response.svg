@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="262" viewBox="0 0 1120 262" role="img" aria-labelledby="title desc">
+  <title id="title">一次网页访问的请求和响应</title>
+  <desc id="desc">浏览器经本地代理连接入口 VPS，流量通过 Tailscale 隧道到达出口节点，再访问目标网站。响应沿相反方向返回。</desc>
+  <defs>
+    <g id="arrows" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#50e4c3" d="M0 0h110m-10-8 10 8-10 8"/>
+      <path stroke="#86baff" d="M110 32H0m10-8-10 8 10 8"/>
+    </g>
+  </defs>
+  <rect width="1120" height="262" rx="18" fill="#0d1521"/>
+  <g font-family="system-ui, Microsoft YaHei, sans-serif" text-anchor="middle">
+    <use xlink:href="#arrows" x="505" y="24"/>
+    <text x="445" y="47" fill="#50e4c3" font-size="21" font-weight="600">请求</text>
+    <text x="675" y="47" fill="#86baff" font-size="21" font-weight="600">响应</text>
+    <path stroke="#28374a" d="M32 76H1088"/>
+    <g transform="translate(110 134)">
+      <circle r="41" fill="#17283a" stroke="#344c62"/>
+      <g fill="none" stroke="#d1ecff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><rect x="-24" y="-19" width="48" height="38" rx="5"/><path d="M-24-8H24M-17-14h1m5 0h1M-6 0l14 6-7 2-2 7Z"/></g>
+      <text y="76" fill="#f2f7ff" font-size="24" font-weight="600">浏览器</text>
+      <text y="105" fill="#afc1d6" font-size="19">本地代理客户端</text>
+      <use xlink:href="#arrows" x="57" y="-16"/>
+    </g>
+    <g transform="translate(335 134)">
+      <circle r="41" fill="#17283a" stroke="#344c62"/>
+      <g fill="none" stroke="#d1ecff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><rect x="-22" y="-21" width="44" height="17" rx="4"/><rect x="-22" y="4" width="44" height="17" rx="4"/><path d="M-14-12h2m7 0H12M-14 12h2m7 0H12"/></g>
+      <text y="76" fill="#f2f7ff" font-size="24" font-weight="600">入口 VPS</text>
+      <text y="105" fill="#afc1d6" font-size="19">sing-box 入站</text>
+      <use xlink:href="#arrows" x="57" y="-16"/>
+    </g>
+    <g transform="translate(560 134)">
+      <circle r="41" fill="#17283a" stroke="#344c62"/>
+      <g fill="none" stroke="#d1ecff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M0-24 20-16V-2Q20 14 0 24Q-20 14-20-2V-16Z"/><rect x="-8" y="-3" width="16" height="13" rx="2"/><path d="M-5-3v-5a5 5 0 0 1 10 0v5"/></g>
+      <text y="76" fill="#f2f7ff" font-size="24" font-weight="600">Tailscale</text>
+      <text y="105" fill="#afc1d6" font-size="19">加密隧道</text>
+      <use xlink:href="#arrows" x="57" y="-16"/>
+    </g>
+    <g transform="translate(785 134)">
+      <circle r="41" fill="#17283a" stroke="#344c62"/>
+      <g fill="none" stroke="#d1ecff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4-21H-18Q-22-21-22-17V17Q-22 21-18 21H4M-9 0H23M12-11 23 0 12 11"/></g>
+      <text y="76" fill="#f2f7ff" font-size="24" font-weight="600">出口节点</text>
+      <text y="105" fill="#afc1d6" font-size="19">Exit Node</text>
+      <use xlink:href="#arrows" x="57" y="-16"/>
+    </g>
+    <g transform="translate(1010 134)">
+      <circle r="41" fill="#17283a" stroke="#344c62"/>
+      <g fill="none" stroke="#d1ecff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><circle r="23"/><ellipse rx="10" ry="23"/><path d="M-23 0H23M-20-11H20M-20 11H20"/></g>
+      <text y="76" fill="#f2f7ff" font-size="24" font-weight="600">目标网站</text>
+      <text y="105" fill="#afc1d6" font-size="19">example.com</text>
+    </g>
+  </g>
+</svg>
