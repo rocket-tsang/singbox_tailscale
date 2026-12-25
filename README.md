@@ -2,7 +2,7 @@
 
 SBTS 是一个在浏览器本地运行的配置生成器。填写一个 Tailscale 出口节点，选择入站协议，即可预览、复制或下载 YAML 和 JSON 用户配置。
 
-**目前提供 Web 配置器和 Go 离线 CLI。** 网页导出 SBTS v1 文件，由 CLI 转换为 sing-box JSON。安装内核、管理 systemd 和联网检测留待后续阶段。
+**目前提供 Web 配置器、Go 离线 CLI 和可选的在线订阅服务。** 网页导出 SBTS v1 文件，由 CLI 转换为 sing-box JSON。自动安装内核、管理 sing-box 的 systemd 服务 和联网检测留待后续阶段。
 
 ## 使用 CLI
 
@@ -50,60 +50,15 @@ Reality 只输出公钥。Hysteria2 链接附带 pinSHA256。客户端对自签�
 
 ## 在线订阅
 
-在网页「在线订阅」中打开开关，或向 v1 用户配置添加以下字段。旧文件默认关闭。入口地址是客户端连接的 VPS，域名是提供订阅下载的 HTTPS 地址，两者可不同。
-
-```yaml
-subscription:
-  enabled: true
-  name: USA
-  server: entry.example.com
-  listen: 127.0.0.1
-  port: 18080
-  domain: sub.example.com
-  token: ""
-```
-
-### 前台运行
-
-请使用自己的入口和域名。本机测试时将 domain 留空。服务读取用户配置同目录的服务端 sing-box.json，可用 --source 指定其他路径。
+在网页启用「在线订阅」，填写客户端可达的入口地址。本机试用时将订阅域名留空。按[使用 CLI](#使用-cli) 生成同目录的服务端配置后，运行以下命令。
 
 ```sh
 ./sbts subscription serve -c config.yaml
-# 在第二个终端运行
+# 在第二个终端查看含密钥的链接
 ./sbts subscription urls -c config.yaml
-./sbts subscription token-reset -c config.yaml
 ```
 
-Token 留空时首次启动自动生成 32 字节随机值并写回用户配置。轮换会原子替换同一文件，可能改变格式，目录须可写。重置立即撤销旧地址，请重新执行 urls 并更新客户端。替换用户配置时保留最新 Token，避免意外恢复旧地址。不要公开订阅链接或将路径记入访问日志。
-
-### Linux systemd
-
-以下以首次安装为例，使用 root，在含有对应架构 sbts、已启用订阅的 config.yaml、服务端 sing-box.json 和 deploy 目录的位置执行。已有安装请先备份，勿覆盖现有凭据。
-
-```sh
-install -m 755 sbts /usr/local/bin/sbts
-install -d -m 700 /etc/sbts
-install -m 600 config.yaml sing-box.json /etc/sbts/
-install -m 644 deploy/sbts-subscription.service /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable sbts-subscription.service
-sbts subscription start
-sbts subscription status
-sbts subscription urls
-```
-
-管理命令 start、stop、restart、status 控制 sbts-subscription.service。urls 和 token-reset 默认使用 /etc/sbts/config.yaml。启动失败可查看 `journalctl -u sbts-subscription -n 50`。修改监听地址或端口后需要 restart。前台服务使用 Ctrl+C 停止。
-
-服务只监听回环地址。公网访问时将 [Caddy 示例](deploy/Caddyfile.example) 中的域名和上游地址替换为实际值，配置好 DNS 和 HTTPS 反向代理后再使用域名链接。domain 仅影响 urls 输出，不自动安装 Caddy 或签发证书。
-
-| 请求路径 | 响应 |
-| --- | --- |
-| /sub/令牌 | 按 User-Agent 识别 Clash、Mihomo、sing-box，其他返回 Base64 |
-| /sub/令牌/base64 | 聚合分享链接 |
-| /sub/令牌/mihomo | Mihomo YAML |
-| /sub/令牌/singbox | sing-box 客户端 JSON |
-
-建议优先使用固定格式链接。每次请求读取最新服务端 JSON，更新节点后请确保订阅服务读取的文件与实际运行配置一致。无需执行本地 subscription generate。订阅服务不会重启 sing-box。
+首次启动会将自动生成的 Token 写回配置。请妥善保管链接。公网部署、客户端导入、Token 轮换和排障见[在线订阅部署与使用手册](docs/ONLINE-SUBSCRIPTION.md)。
 
 ## 快速使用
 
@@ -152,7 +107,8 @@ pnpm run build
 
 ## 项目文档
 
-- [当前进度与验收记录](PROGRESS.md)
-- [技术选型与规划目录](ARCHITECTURE.md)
-- [完整开发需求](DEVELOPMENT-PROMPT.md)
+- [在线订阅部署与使用手册](docs/ONLINE-SUBSCRIPTION.md)
+- [当前进度与验收记录](docs/PROGRESS.md)
+- [技术选型与规划目录](docs/ARCHITECTURE.md)
+- [完整开发需求](docs/DEVELOPMENT-PROMPT.md)
 - [开发协作约定](AGENTS.md)

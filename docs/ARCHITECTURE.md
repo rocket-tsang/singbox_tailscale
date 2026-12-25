@@ -43,16 +43,17 @@ Go CLI 在服务器上运行，目标机器无需预装 Node.js 或 Python。Nod
 
 ```text
 sing-box_ts/
-├── cmd/singbox-ts/main.go
+├── cmd/sbts/main.go
+├── docs/               # 使用手册、架构、需求与进度
+├── deploy/             # 订阅服务与反向代理示例
 ├── internal/
 │   ├── config/          # 数据模型、加载、校验
-│   ├── generator/       # 入站、endpoint、出站、DNS 和路由
+│   ├── subscription/    # 节点解析、订阅渲染与 HTTP 服务
 │   ├── deploy/          # 安装、证书、文件权限和 systemd
 │   └── backup/          # 备份与回滚
 ├── configs/example.yaml
 ├── tests/fixtures/      # 前后端共享的脱敏样例
-├── config-web/
-│   └── src/             # 表单组件、Zod schema 和导入导出
+├── config-web/             # 表单组件、Zod schema 和导入导出
 ├── go.mod
 └── README.md
 ```

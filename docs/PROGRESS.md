@@ -1,11 +1,11 @@
 # SBTS 开发进度
 
-记录日期为 2026-12-25。当前里程碑为静态网页与第一阶段离线 Go CLI。
+记录日期为 2026-12-25。当前里程碑为静态网页、离线 Go CLI 和在线订阅服务。
 
 ## 在线订阅第二阶段
 
 - Web 新增可选 subscription 面板，默认关闭，导出时支持 Token 遮罩预览。Go 校验兼容旧 v1 配置。
-- 已接入本机 HTTP 动态订阅、格式自动识别、Token 生成与轮换、链接查询和 systemd 管理命令。部署示例位于 deploy。
+- 已接入本机 HTTP 动态订阅、格式自动识别、Token 生成与轮换、链接查询和 systemd 管理命令。部署示例位于 [deploy](../deploy/)，详见[在线订阅手册](ONLINE-SUBSCRIPTION.md)。
 - Go 测试覆盖拒绝无效 Token、格式选择、服务端配置更新和损坏文件处理。Windows 环境尚未验证 Linux systemd、实际域名 HTTPS 和客户端定时刷新。
 
 ## 本地订阅第一阶段
@@ -51,4 +51,4 @@
 - 验证单出口方案。分别检查 TCP、UDP、DNS 的实际路径和出口离线时是否发生直连回落，确认宿主机管理网络不受影响。
 - 实现安装、自动调用 sing-box check、systemd 服务管理、备份和回滚。
 
-以上部署任务尚未实现。具体范围见[开发需求](DEVELOPMENT-PROMPT.md)，使用方法见 [README](README.md)。
+以上部署任务尚未实现。具体范围见[开发需求](DEVELOPMENT-PROMPT.md)，使用方法见 [README](../README.md)。

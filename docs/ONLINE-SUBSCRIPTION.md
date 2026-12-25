@@ -1,0 +1,131 @@
+# 在线订阅部署与使用手册
+
+SBTS 从服务端配置生成客户端订阅。只想在本机试用时，完成前两节即可。公网部署时，由 Caddy 提供 HTTPS，SBTS 只接收本机请求。订阅服务独立于 sing-box，成功下载订阅只能证明配置可读取和转换。
+
+## 准备配置
+
+以下命令从仓库根目录执行。准备 Linux VPS、Go 1.24 或更新版本和网页导出的完整 `config.yaml`。已备好对应 Linux 架构的 `sbts` 时可跳过编译。网页构建和配置导出见 [README](../README.md#快速使用)。
+
+在网页「在线订阅」中打开开关，或向 v1 用户配置添加以下字段。旧文件默认关闭。入口地址是客户端连接的 VPS，域名是提供订阅下载的 HTTPS 地址，两者可不同。
+
+```yaml
+subscription:
+  enabled: true
+  name: USA
+  server: entry.example.com
+  listen: 127.0.0.1
+  port: 18080
+  domain: sub.example.com
+  token: ""
+```
+
+将上面的片段合并到配置顶层。已有 `subscription` 时编辑原字段。将 `server` 换成入口域名或 IP，省略协议和端口。`name` 是节点名前缀。首次部署可执行以下命令。
+
+```sh
+umask 077
+go build -o sbts ./cmd/sbts
+./sbts validate -c config.yaml
+./sbts generate -c config.yaml -o sing-box.json
+```
+
+已有运行中的节点时，直接使用实际的服务端 JSON，跳过生成步骤，避免新路径生成不同凭据。请勿使用本地订阅导出目录里的同名客户端文件。两份配置均含密钥，请限制读取权限。
+
+## 前台运行
+
+请使用自己的入口和域名。本机测试时将 domain 留空。服务读取用户配置同目录的服务端 sing-box.json，可用 --source 指定其他路径。
+
+```sh
+./sbts subscription serve -c config.yaml
+# 在第二个终端运行
+./sbts subscription urls -c config.yaml
+```
+
+Token 留空时首次启动自动生成 32 字节随机值并写回用户配置。轮换会原子替换同一文件，可能改变格式，目录须可写。重置立即撤销旧地址，请重新执行 urls 并更新客户端。替换用户配置时保留最新 Token，避免意外恢复旧地址。不要公开订阅链接或将路径记入访问日志。
+
+在 VPS 本机使用下方[验证方法](#验证订阅)检查链接。前台测试结束后按 Ctrl+C 释放端口。准备公网部署时，将 `domain` 改为实际订阅域名，保留刚写入的 Token。
+
+## Linux systemd
+
+以下以首次安装为例，使用 root，在含有对应架构 sbts、已启用订阅的 config.yaml、服务端 sing-box.json 和 deploy 目录的位置执行。已有安装请先备份，勿覆盖现有凭据。
+
+```sh
+install -m 755 sbts /usr/local/bin/sbts
+install -d -m 700 /etc/sbts
+install -m 600 config.yaml sing-box.json /etc/sbts/
+install -m 644 deploy/sbts-subscription.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable sbts-subscription.service
+sbts subscription start
+sbts subscription status
+sbts subscription urls
+```
+
+管理命令 start、stop、restart、status 控制 sbts-subscription.service。urls 和 token-reset 默认使用 /etc/sbts/config.yaml。启动失败可查看 `journalctl -u sbts-subscription -n 50`。修改监听地址或端口后需要 restart。前台服务使用 Ctrl+C 停止。
+
+[服务单元](../deploy/sbts-subscription.service) 默认读取 `/etc/sbts/config.yaml` 和 `/etc/sbts/sing-box.json`。管理命令不接受 `-c`。`status` 输出 `active` 后再验证下载。
+
+## 配置公网 HTTPS
+
+1. 为订阅域名添加指向 VPS 公网 IPv4 的 A 记录。仅在 IPv6 可达时添加 AAAA。用 `getent ahosts sub.example.com` 核对解析结果。允许公网访问 TCP 80 和 443，保持 18080 仅本机可达。
+2. 在提供 Caddy 2 软件包的 Debian 或 Ubuntu 上，以 root 执行 `apt update && apt install caddy`。其他环境参考 [Caddy 官方安装指南](https://caddyserver.com/docs/install)。若已有 Web 服务器占用端口，先协调站点配置。
+3. 把 [Caddy 示例](../deploy/Caddyfile.example) 的站点块合并到 `/etc/caddy/Caddyfile`，保留其他站点。替换域名和上游地址，保留完整的 `/sub/*` 请求路径。避免在代理或监控日志中记录含 Token 的 URL。
+4. 验证配置，成功后加载。Caddy 会为满足条件的域名[自动申请和续期证书](https://caddyserver.com/docs/automatic-https)。SBTS 的 `domain` 只决定链接输出。
+
+```sh
+caddy validate --config /etc/caddy/Caddyfile &&
+  systemctl enable --now caddy &&
+  systemctl reload caddy
+sbts subscription urls
+```
+
+## 验证订阅
+
+在 Bash 中运行，按提示粘贴 `urls` 输出的链接。前台测试用本机 HTTP 地址，公网测试在另一台设备用 HTTPS 地址。以下命令只请求响应头，链接不会写入命令历史。
+
+```bash
+read -rsp '粘贴订阅链接 ' url
+echo
+printf 'url = "%s"\n' "$url" | curl -sSI --config -
+unset url
+```
+
+成功时应返回 200 和 `Cache-Control: no-store`。固定格式的 Content-Type 分别为 `text/plain`、`application/yaml`、`application/json`。再用客户端实际导入，核对节点名称和数量。
+
+## 导入客户端
+
+| 请求路径 | 响应 |
+| --- | --- |
+| /sub/令牌 | 按 User-Agent 识别 Clash、Mihomo、sing-box，其他返回 Base64 |
+| /sub/令牌/base64 | 聚合分享链接 |
+| /sub/令牌/mihomo | Mihomo YAML |
+| /sub/令牌/singbox | sing-box 客户端 JSON |
+
+建议优先使用固定格式链接。每次请求读取最新服务端 JSON，更新节点后请确保订阅服务读取的文件与实际运行配置一致。无需执行本地 subscription generate。订阅服务不会重启 sing-box。
+
+1. 在客户端的配置管理中新增远程配置或订阅。Mihomo 内核客户端选 `/mihomo`，支持远程配置的 sing-box 客户端选 `/singbox`，仅接受聚合分享链接的客户端选 `/base64`。
+2. 粘贴完整链接，保存并手动更新一次。选择新配置和目标节点。两份完整配置默认使用本地混合代理端口 7890，避免同时启动。
+3. 在支持定时更新的客户端中设置刷新间隔。SBTS 在客户端请求时返回最新内容，不主动推送。客户端不支持远程配置时，可使用[本地订阅](../README.md#从服务端-json-生成本地订阅)。
+
+## 更新节点与轮换 Token
+
+- **更新节点**。先备份用户配置和服务端 JSON。使用原输出路径生成并用 `sing-box check -c /etc/sbts/sing-box.json` 检查，确认实际运行的 sing-box 也已加载新配置，再手动刷新客户端。如果运行配置位于别处，记得同步订阅服务读取的副本。
+- **轮换链接**。以下命令适用于默认 systemd 路径。前台运行时给两条命令都加上 `-c config.yaml`。
+
+```sh
+sbts subscription token-reset
+sbts subscription urls
+```
+
+无需重启。用上面的验证方法确认旧链接返回 404、新链接返回 200，再替换各客户端中的链接。旧链接失效后，已下载的节点凭据仍可使用。如果怀疑凭据也已泄露，请同时更换相关入站凭据并更新服务端。
+
+## 故障排查
+
+| 现象 | 优先检查 |
+| --- | --- |
+| 服务启动失败 | 查看 `journalctl -u sbts-subscription -n 50`，检查订阅开关、文件权限、端口占用和服务端 JSON |
+| 返回 404 | 重新查询链接，确认 Token、格式后缀和路径。只支持 GET 和 HEAD。修改监听地址后需重启 |
+| 返回 503 | 检查服务端 JSON 是否可读、完整，是否误用了客户端配置 |
+| 公网返回 502 | 先检查本机服务状态，再核对 Caddy 上游地址和端口 |
+| HTTPS 证书错误 | 检查域名解析、80 和 443 可达性及 `journalctl -u caddy -n 50`，不要跳过证书验证 |
+| 下载成功但导入失败 | 使用固定格式链接，检查客户端支持的协议及证书参数 |
+

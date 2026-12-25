@@ -4,7 +4,7 @@
 
 ## 开始工作
 
-1. 阅读 [README](README.md) 和 [PROGRESS](PROGRESS.md)，再检查 `git status --short`。保留与当前任务无关的本地修改。
+1. 阅读 [README](README.md) 和 [PROGRESS](docs/PROGRESS.md)，再检查 `git status --short`。保留与当前任务无关的本地修改。
 2. Web 位于 config-web，Go CLI 入口位于 cmd/sbts，配置模型与生成逻辑位于 internal/config。架构和开发需求文档包含未来规划。
 3. CLI 支持离线生成与可选在线订阅。动态渲染位于 internal/subscription，管理命令位于 cmd/sbts/online.go。测试使用虚构凭据和临时回环端口，不连接真实 Tailscale 网络。
 
@@ -40,6 +40,6 @@ pnpm test
 pnpm run build
 ```
 
-模型变更补充正常、边界和失败用例。界面变更按 [PROGRESS 中的网页验收清单](PROGRESS.md#下一轮网页验收) 检查相关操作。确认构建产物仍能离线打开。无法完成的验证在交付说明中标明。
+模型变更补充正常、边界和失败用例。界面变更按 [PROGRESS 中的网页验收清单](docs/PROGRESS.md#下一轮网页验收) 检查相关操作。确认构建产物仍能离线打开。无法完成的验证在交付说明中标明。
 
 功能或使用方式变化时更新 README。里程碑、测试结果和遗留问题更新到 PROGRESS。长远设计调整记录在 ARCHITECTURE。
