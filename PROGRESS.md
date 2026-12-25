@@ -2,6 +2,12 @@
 
 记录日期为 2026-12-25。当前里程碑为静态网页与第一阶段离线 Go CLI。
 
+## 本地订阅第一阶段
+
+- 已实现 nodes、nodes --qr 和 subscription generate。入口地址由 --server 提供，可用 --name 添加前缀。支持五协议链接、PNG、Base64、Mihomo、sing-box 和公开证书导出。
+- Go 测试通过。虚构五节点客户端配置通过 sing-box 1.14.11 check。Mihomo 仅检查 YAML 结构，尚未核验真实客户端扫码、证书兼容性和端到端连接。
+- 在线订阅服务、Token 与自动更新未实现。
+
 ## CLI 第一阶段
 
 - 已实现 validate、generate、五协议入站、单 Tailscale endpoint、接口绑定、DNS、随机凭据、Reality 密钥、自签证书和同路径凭据复用。

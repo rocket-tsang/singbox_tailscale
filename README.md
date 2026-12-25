@@ -23,6 +23,30 @@ sing-box check -c sing-box.json
 - Reality 使用独立 X25519 密钥，默认以证书名称作为握手域名，请按实际目标设置。VMess 使用 WS，默认路径 /vmess，未启用 TLS。其余三种协议共用一年期自签证书。
 - 所有入站及最终路由指向绑定 Tailscale 接口的 direct-via-tailscale。代理域名解析使用经该出站访问的 1.1.1.1。关闭 IPv6 时通配监听切换为 0.0.0.0，域名仅解析 IPv4。静态检查无法证明 Linux 实际出口或断线行为。
 
+## 从服务端 JSON 生成本地订阅
+
+在服务端 sing-box.json 所在目录运行。将 proxy.example.com 换成客户端能访问的入口域名或公网 IP，不带端口。Windows 使用 .\sbts.exe。可通过 -c 指定其他服务端 JSON，支持 SBTS 生成的单用户、每种协议一个入站的配置。
+
+```sh
+./sbts nodes --server proxy.example.com
+./sbts nodes --server proxy.example.com --qr
+./sbts subscription generate --server proxy.example.com --name 香港 -o subscriptions
+```
+
+第一条输出逐行分享链接，第二条同时在终端显示二维码。第三条创建新目录，已有目录不会被覆盖。再次导出时换用新目录。更改服务器配置后请重新生成并导入，本阶段不提供在线订阅地址。
+
+| 产物 | 用法 |
+| --- | --- |
+| nodes.txt、base64.txt | 逐条复制分享链接或导入 Base64 聚合内容 |
+| qrcode/*.png | 用支持对应协议的客户端扫码 |
+| mihomo.yaml | 作为 Mihomo 本地配置导入，使用证书 SHA-256 指纹 |
+| sing-box.json | 客户端配置，内嵌公开证书。不要覆盖同名服务端文件 |
+| *.crt | 各自签 TLS 协议的公开证书，供支持指定证书的客户端使用 |
+
+两份完整客户端配置均使用本地混合代理端口 7890，选择组 SBTS 默认使用第一个节点。桌面端可将应用的 HTTP 或 SOCKS 代理设为 127.0.0.1:7890。不要同时占用同一端口。
+
+Reality 只输出公钥。Hysteria2 链接附带 pinSHA256。客户端对自签证书和链接参数的支持有差异，尤其是 TUIC 和 AnyTLS，若扫码后证书验证失败，请用支持指定证书的客户端加载对应 .crt，或导入完整 sing-box 客户端配置。分享链接、二维码和订阅文件均含客户端凭据，请勿公开。自定义输出目录请放在版本库外。
+
 ## 快速使用
 
 已有构建产物时，直接用浏览器打开 `config-web/dist/index.html`。所有脚本和样式均内嵌在这个文件中。源码仓库忽略了 `dist/`，首次从源码使用时，请先按下文构建。

@@ -33,9 +33,13 @@ func write(file string, c config.Config) error {
 func run() error {
 	var file, out string
 	root := &cobra.Command{Use: "sbts", Short: "SBTS 离线配置工具", SilenceUsage: true, SilenceErrors: true}
-	root.PersistentFlags().StringVarP(&file, "config", "c", "config.yaml", "网页导出的 YAML 或 JSON")
+	root.PersistentFlags().StringVarP(&file, "config", "c", "", "输入文件（配置生成默认 config.yaml，订阅默认 sing-box.json）")
+	registerSubscriptions(root)
 	for _, name := range []string{"validate", "generate"} {
 		cmd := &cobra.Command{Use: name, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+			if file == "" {
+				file = "config.yaml"
+			}
 			c, e := config.Load(file)
 			if e != nil {
 				return e
