@@ -6,21 +6,27 @@
 
 `SBTS v1` · `sing-box 1.14.11` · `Linux AMD64 / ARM64` · `离线 Web`
 
-[功能特性](#功能特性) · [快速开始](#快速开始) · [命令速查](#命令速查) · [订阅管理](#订阅管理) · [从源码运行](#从源码运行) · [完整手册](docs/CLI.md)
+[✨ 功能特性](#功能特性) · [🏗️ 工作原理](#工作原理) · [🚀 快速开始](#快速开始) · [🛠️ 命令速查](#命令速查) · [📡 订阅管理](#订阅管理) · [💻 从源码运行](#从源码运行) · [📚 完整手册](docs/CLI.md)
 
-## 功能特性
+<a name="功能特性"></a>
+
+## ✨ 功能特性
 
 - **离线配置**　浏览器本地编辑、校验并导入导出 SBTS v1 YAML 或 JSON，仅保存主题偏好。
 - **Linux 部署**　预演安装，使用 systemd 管理代理和可选的在线订阅服务。
 - **客户端导入**　生成链接、二维码、Mihomo 和 sing-box 客户端配置。
 
-## 工作原理
+<a name="工作原理"></a>
+
+## 🏗️ 工作原理
 
 ![请求经本地代理、入口 VPS、Tailscale 出口到达网站，响应沿原路返回](docs/images/request-response.svg)
 
 客户端连接**入口 VPS**，sing-box 经 Tailscale 隧道把流量交给**出口节点**。按预期路由时，网站看到出口的公网 IP。网页只生成配置，实际登录、出口 IP 及断线行为需要单独验证。
 
-## 协议与出口
+<a name="协议与出口"></a>
+
+## 📦 协议与出口
 
 | 编号 | 查询名 | 入站协议 | 默认端口 | 可选参数 |
 | --- | --- | --- | --- | --- |
@@ -32,7 +38,9 @@
 
 默认全开。至少保留一种，端口不能重复。禁用的协议不导出，导入时缺失的协议保持关闭，编号固定。
 
-## 快速开始
+<a name="快速开始"></a>
+
+## 🚀 快速开始
 
 ### 1. 导出配置
 
@@ -77,11 +85,15 @@ sudo sbts status
 
 运行 `sudo sbts node` 复制链接，或用支持对应协议的客户端扫描 `sudo sbts qr` 显示的二维码。只看 VLESS Reality 可用 `sudo sbts qr 1`。请勿分享终端截图。连接后核对实际出口 IP。
 
-## 界面预览
+<a name="界面预览"></a>
+
+## 📸 界面预览
 
 [![离线配置器与实时预览](docs/images/web-overview.png)](docs/GUIDELINE.md)
 
-## 命令速查
+<a name="命令速查"></a>
+
+## 🛠️ 命令速查
 
 [完整命令和参数表](docs/CLI.md) · Windows 当前目录下将 `sbts` 换成 `.\sbts.exe`。带 `sudo` 的命令用于 Linux 部署。
 
@@ -95,7 +107,9 @@ sudo sbts status
 | `sudo sbts qr anytls` | 查看 AnyTLS 链接和二维码 |
 | `sudo sbts uninstall --dry-run` | 预览卸载范围 |
 
-## 订阅管理
+<a name="订阅管理"></a>
+
+## 📡 订阅管理
 
 **本地导出**　在服务端 `sing-box.json` 所在目录执行，替换入口地址并指定新目录。导出的客户端 JSON 与服务端文件同名，请分开保存。
 
@@ -107,7 +121,9 @@ sbts subscription generate --server entry.example.org -o subscriptions
 
 默认仅监听 `127.0.0.1:18080`。公网 IPv4 模式使用明文 HTTP，会暴露 Token 和节点凭据。公网使用建议选择 HTTPS 域名并配置反向代理。
 
-## 文件与目录
+<a name="文件与目录"></a>
+
+## 📂 文件与目录
 
 | Linux 默认路径 | 内容 |
 | --- | --- |
@@ -119,7 +135,9 @@ sbts subscription generate --server entry.example.org -o subscriptions
 | `/var/lib/sing-box/tailscale` | 设备身份和状态 |
 | `/etc/systemd/system/` | `sbts-sing-box.service`、可选的 `sbts-subscription.service` |
 
-## 常见问题
+<a name="常见问题"></a>
+
+## ❓ 常见问题
 
 | 问题 | 建议 |
 | --- | --- |
@@ -127,7 +145,9 @@ sbts subscription generate --server entry.example.org -o subscriptions
 | 服务正常却无法连接？ | 检查入口地址、对应 TCP 或 UDP 端口、Tailscale 登录和出口授权。用 `sudo sbts logs -f` 查看日志。 |
 | 普通卸载后如何恢复？ | 重装 CLI，保持保留文件不变，运行 `sudo sbts install -c /etc/sbts/config.yaml`。`--purge` 会删除本地身份。 |
 
-## 从源码运行
+<a name="从源码运行"></a>
+
+## 💻 从源码运行
 
 在仓库根目录使用 Go 1.24+ 构建 CLI，用 Node.js 24 和 pnpm 构建离线网页。Windows 将输出名改为 `sbts.exe`。
 
@@ -142,12 +162,16 @@ pnpm run build
 
 打开 `config-web/dist/index.html`。开发预览在 `config-web/` 下运行 `pnpm run dev`。
 
-## 相关文档
+<a name="相关文档"></a>
+
+## 📚 相关文档
 
 - [Web 图文指南](docs/GUIDELINE.md) · [CLI 手册](docs/CLI.md) · [虚构样例，仅供练习](configs/example.yaml)
 - [在线订阅](docs/ONLINE-SUBSCRIPTION.md) · [进度](docs/PROGRESS.md) · [架构](docs/ARCHITECTURE.md) · [发布](docs/RELEASE.md)
 - [需求](docs/DEVELOPMENT-PROMPT.md) · [协作约定](AGENTS.md)
 
-## 鸣谢
+<a name="鸣谢"></a>
+
+## 🙏 鸣谢
 
 感谢 [sing-box](https://github.com/SagerNet/sing-box) 和 [Tailscale](https://github.com/tailscale/tailscale) 的维护者。文档结构参考 [sing-box-windows](https://github.com/xinggaoya/sing-box-windows#quick-start)。

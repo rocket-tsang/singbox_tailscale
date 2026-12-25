@@ -6,21 +6,27 @@ Choose inbound protocols and one Tailscale exit node in an offline form. Use the
 
 `SBTS v1` · `sing-box 1.14.11` · `Linux AMD64 / ARM64` · `Offline Web`
 
-[Features](#features) · [Quick start](#quick-start) · [Commands](#commands) · [Subscriptions](#subscriptions) · [Build](#build) · [CLI reference](docs/CLI.en.md)
+[✨ Features](#features) · [🏗️ How it works](#how-it-works) · [🚀 Quick start](#quick-start) · [🛠️ Commands](#commands) · [📡 Subscriptions](#subscriptions) · [💻 Build](#build) · [📚 CLI reference](docs/CLI.en.md)
 
-## Features
+<a name="features"></a>
+
+## ✨ Features
 
 - **Offline editing** — Import, validate and export SBTS v1 YAML or JSON locally. Only the theme preference persists.
 - **Linux deployment** — Preview installation and manage the proxy and optional subscription service with systemd.
 - **Client setup** — Export links, QR codes, Mihomo profiles and sing-box client configurations.
 
-## How it works
+<a name="how-it-works"></a>
+
+## 🏗️ How it works
 
 ![Browser to local proxy, entry VPS, Tailscale exit node and website, with the response following the reverse path](docs/images/request-response.svg)
 
 The client connects to the **entry VPS**. Its sing-box instance forwards traffic through Tailscale to the **exit node**. With this route active, websites see the exit node’s public IP. Verify login, egress IP and disconnect behavior separately. The form only generates configuration.
 
-## Protocols
+<a name="protocols"></a>
+
+## 📦 Protocols
 
 | ID | Selector | Inbound | Default port | Optional settings |
 | --- | --- | --- | --- | --- |
@@ -32,7 +38,9 @@ The client connects to the **entry VPS**. Its sing-box instance forwards traffic
 
 All five start enabled. Keep at least one and use distinct ports. Disabled protocols are omitted on export and missing protocols stay disabled on import. IDs are fixed.
 
-## Quick start
+<a name="quick-start"></a>
+
+## 🚀 Quick start
 
 ### 1. Export a configuration
 
@@ -77,11 +85,15 @@ sudo sbts status
 
 Copy a link from `sudo sbts node` or scan a code from `sudo sbts qr` with a compatible client. Use `sudo sbts qr 1` for VLESS Reality alone. Keep terminal screenshots private. Check the actual exit IP after connecting.
 
-## Interface
+<a name="interface"></a>
+
+## 📸 Interface
 
 [![Offline form with live preview in Chinese](docs/images/web-overview.png)](docs/GUIDELINE.en.md)
 
-## Commands
+<a name="commands"></a>
+
+## 🛠️ Commands
 
 [Full command and option tables](docs/CLI.en.md) · For a local Windows executable use `.\sbts.exe`. Commands with `sudo` target Linux deployments.
 
@@ -95,7 +107,9 @@ Copy a link from `sudo sbts node` or scan a code from `sudo sbts qr` with a comp
 | `sudo sbts qr anytls` | Show the AnyTLS link and QR code |
 | `sudo sbts uninstall --dry-run` | Preview removal |
 
-## Subscriptions
+<a name="subscriptions"></a>
+
+## 📡 Subscriptions
 
 **Local export** — Run beside the server `sing-box.json`. Substitute your entry host and choose a new directory. Keep the exported client JSON separate from the server file of the same name.
 
@@ -107,7 +121,9 @@ sbts subscription generate --server entry.example.org -o subscriptions
 
 The default listener is `127.0.0.1:18080`. Public IPv4 mode sends tokens and node credentials over plaintext HTTP. For public access, use HTTPS domain mode with a reverse proxy.
 
-## Files and directories
+<a name="files-and-directories"></a>
+
+## 📂 Files and directories
 
 | Linux default path | Contents |
 | --- | --- |
@@ -119,7 +135,9 @@ The default listener is `127.0.0.1:18080`. Public IPv4 mode sends tokens and nod
 | `/var/lib/sing-box/tailscale` | Device identity and state |
 | `/etc/systemd/system/` | `sbts-sing-box.service` and optional `sbts-subscription.service` |
 
-## FAQ
+<a name="faq"></a>
+
+## ❓ FAQ
 
 | Question | Suggested action |
 | --- | --- |
@@ -127,7 +145,9 @@ The default listener is `127.0.0.1:18080`. Public IPv4 mode sends tokens and nod
 | Service active but unreachable? | Check the entry host, TCP or UDP port, Tailscale login and exit approval. Follow `sudo sbts logs -f`. |
 | How do I recover after standard removal? | Reinstall the CLI and run `sudo sbts install -c /etc/sbts/config.yaml` with unchanged retained files. Purging deletes local identity. |
 
-## Build
+<a name="build"></a>
+
+## 💻 Build
 
 From the repository root use Go 1.24+ for the CLI and Node.js 24 with pnpm for the offline page. Use `sbts.exe` as the Windows output name.
 
@@ -142,12 +162,16 @@ pnpm run build
 
 Open `config-web/dist/index.html`. For development run `pnpm run dev` inside `config-web/`.
 
-## Documentation
+<a name="documentation"></a>
+
+## 📚 Documentation
 
 - [Illustrated guide](docs/GUIDELINE.en.md) · [CLI manual](docs/CLI.en.md) · [Fictional example for practice only](configs/example.yaml)
 - In Chinese — [Online subscriptions](docs/ONLINE-SUBSCRIPTION.md) · [Progress](docs/PROGRESS.md) · [Architecture](docs/ARCHITECTURE.md) · [Releases](docs/RELEASE.md)
 - In Chinese — [Requirements](docs/DEVELOPMENT-PROMPT.md) · [Contributing](AGENTS.md)
 
-## Acknowledgments
+<a name="acknowledgments"></a>
+
+## 🙏 Acknowledgments
 
 Thanks to the maintainers of [sing-box](https://github.com/SagerNet/sing-box) and [Tailscale](https://github.com/tailscale/tailscale). The documentation layout draws on [sing-box-windows](https://github.com/xinggaoya/sing-box-windows#quick-start).
