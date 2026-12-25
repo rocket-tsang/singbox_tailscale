@@ -4,6 +4,22 @@ SBTS 是一个在浏览器本地运行的配置生成器。填写一个 Tailscal
 
 **目前提供 Web 配置器、Go 离线 CLI 和可选的在线订阅服务。** 网页导出 SBTS v1 文件，由 CLI 转换为 sing-box JSON。自动安装内核、管理 sing-box 的 systemd 服务 和联网检测留待后续阶段。
 
+## Linux 安装 SBTS
+
+首个公开版本发布后，Linux AMD64 和 ARM64 用户可在自己的工作目录下载脚本，检查后运行。需要 Bash、curl、awk 和 GNU coreutils。
+
+```bash
+curl -fsSL --proto '=https' https://github.com/rocket-tsang/singbox_tailscale/releases/latest/download/install.sh -o install.sh &&
+  sudo bash install.sh
+sbts version
+```
+
+脚本默认安装到 `/usr/local/bin/sbts`。无 sudo 权限时运行 `bash install.sh --bin-dir "$HOME/.local/bin"`，再用 `"$HOME/.local/bin/sbts" version` 查看版本。更新时重新下载最新脚本。安装指定版本可使用 `sudo bash install.sh --version v1.0.0`，请替换为已发布的标签。
+
+每份发布脚本绑定对应版本。脚本检查 SHA256，内容相同则跳过下载，否则在目标目录验证新程序的版本后原子替换。校验清单与程序来自同一仓库，请确认信任下载来源。安装只涉及 SBTS 可执行文件，不会安装 sing-box、写入配置或重启服务。
+
+Windows 程序和离线网页可从 [Releases](https://github.com/rocket-tsang/singbox_tailscale/releases) 下载。维护者请参阅[发布说明](docs/RELEASE.md)。
+
 ## 使用 CLI
 
 在仓库根目录用 Go 1.24 或更新版本构建。以下命令以 Linux 为例，使用网页下载的 config.yaml，也支持 config.json。可用 [虚构样例](configs/example.yaml) 试跑，请勿直接部署样例。

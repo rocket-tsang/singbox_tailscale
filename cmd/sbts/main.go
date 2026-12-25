@@ -34,6 +34,7 @@ func run() error {
 	var file, out string
 	root := &cobra.Command{Use: "sbts", Short: "SBTS 离线配置工具", SilenceUsage: true, SilenceErrors: true}
 	root.PersistentFlags().StringVarP(&file, "config", "c", "", "输入文件（配置生成默认 config.yaml，订阅默认 sing-box.json）")
+	registerVersion(root)
 	registerSubscriptions(root)
 	for _, name := range []string{"validate", "generate"} {
 		cmd := &cobra.Command{Use: name, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
