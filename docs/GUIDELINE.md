@@ -1,5 +1,7 @@
 # 第一次使用 SBTS 配置器
 
+**简体中文** · [English](GUIDELINE.en.md) · [命令参考](CLI.md)
+
 跟着下面的例子，你会得到一份只启用 VLESS Reality 的 `config.yaml`。完成第 4 步就可以关闭网页。需要部署时，再把这份文件交给 SBTS 命令行工具。
 
 先分清两台设备各自做什么。假设你希望手机通过一台云服务器连接家里的出口设备，预期路径如下。
@@ -62,9 +64,9 @@
 sbts validate -c config.yaml
 ```
 
-**要生成服务端文件**时，先换成真实配置，再按 [CLI 使用说明](../README.md#使用-cli) 生成 `sing-box.json`。网页导出的 YAML 和 JSON 都由 SBTS 读取，不能直接当作 sing-box 运行配置或手机订阅。
+**要生成服务端文件**时，先换成真实配置，再按 [CLI 使用说明](CLI.md#使用-cli) 生成 `sing-box.json`。网页导出的 YAML 和 JSON 都由 SBTS 读取，不能直接当作 sing-box 运行配置或手机订阅。
 
-**要在 Linux 上运行**时，先[安装 SBTS](../README.md#linux-安装-sbts)，再按[部署说明](../README.md#linux-部署预演与服务安装)用真实配置执行预演。正式安装会启动服务。安装成功后，在服务器终端运行 `sudo sbts qr 1` 获取本例的二维码。提示输入地址时，填写手机可访问的入口服务器 IP 或域名。二维码包含凭据，请勿公开。
+**要在 Linux 上运行**时，先[安装 SBTS](CLI.md#linux-安装-sbts)，再按[部署说明](CLI.md#linux-部署预演与服务安装)用真实配置执行预演。正式安装会启动服务。安装成功后，在服务器终端运行 `sudo sbts qr 1` 获取本例的二维码。提示输入地址时，填写手机可访问的入口服务器 IP 或域名。二维码包含凭据，请勿公开。
 
 ## 常见问题
 
