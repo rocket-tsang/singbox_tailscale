@@ -61,25 +61,31 @@ var Names = []string{"vless_reality", "vmess_ws", "hysteria2", "tuic", "anytls"}
 const Out = "direct-via-tailscale"
 
 func Load(file string) (c Config, err error) {
+	c, _, err = LoadSource(file)
+	return c, err
+}
+
+// LoadSource 返回参与校验的同一份输入，部署时无需再次读取源文件。
+func LoadSource(file string) (c Config, raw []byte, err error) {
 	f, e := os.Open(file)
 	if e != nil {
-		return c, e
+		return c, nil, e
 	}
 	defer f.Close()
 	data, e := io.ReadAll(io.LimitReader(f, 500001))
 	if e != nil {
-		return c, e
+		return c, nil, e
 	}
 	if len(data) > 500000 || (strings.HasSuffix(file, ".json") && !json.Valid(data)) {
-		return c, errors.New("文件过大或 JSON 格式无效")
+		return c, nil, errors.New("文件过大或 JSON 格式无效")
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	c.Subscription = Subscription{Listen: "127.0.0.1", Port: 18080}
 	dec.KnownFields(true)
 	if dec.Decode(&c) != nil || dec.Decode(new(any)) != io.EOF {
-		return c, errors.New("无法解析 SBTS v1，检查字段名、重复键和类型")
+		return c, nil, errors.New("无法解析 SBTS v1，检查字段名、重复键和类型")
 	}
-	return c, c.check()
+	return c, data, c.check()
 }
 
 var uuid = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")

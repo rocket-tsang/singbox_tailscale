@@ -31,9 +31,13 @@ func bindings(c config.Config) []binding {
 	return result
 }
 
-func probe(out io.Writer, c config.Config) error {
+func probe(out io.Writer, c config.Config, running ...config.Config) error {
 	var failures []error
 	for _, b := range bindings(c) {
+		if len(running) > 0 && existingBinding(b, running[0]) {
+			fmt.Fprintf(out, "  %-16s %s %s 与运行配置相同，跳过探测\n", b.name, b.network, b.address)
+			continue
+		}
 		var listener io.Closer
 		var err error
 		if b.network == "udp" {
@@ -51,4 +55,13 @@ func probe(out io.Writer, c config.Config) error {
 		fmt.Fprintf(out, "  %-16s %s %s %s\n", b.name, b.network, b.address, status)
 	}
 	return errors.Join(failures...)
+}
+
+func existingBinding(b binding, previous config.Config) bool {
+	for _, old := range bindings(previous) {
+		if old.name != "subscription" && old.network == b.network && old.address == b.address {
+			return true
+		}
+	}
+	return false
 }

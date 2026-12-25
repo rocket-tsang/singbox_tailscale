@@ -2,7 +2,7 @@
 
 SBTS 是一个在浏览器本地运行的配置生成器。填写一个 Tailscale 出口节点，选择入站协议，即可预览、复制或下载 YAML 和 JSON 用户配置。
 
-**目前提供 Web 配置器、Go 离线 CLI、可选的在线订阅服务和 Linux 内核安装。** 网页导出 SBTS v1 文件，由 CLI 转换为 sing-box JSON。自动部署运行配置、管理 sing-box 的 systemd 服务和联网检测留待后续阶段。
+**目前提供 Web 配置器、Go 离线 CLI、可选的在线订阅服务和 Linux 部署工具。** 网页导出 SBTS v1 文件，CLI 可离线生成 sing-box JSON，也可在 Linux 上部署并管理独立的 systemd 代理服务。
 
 ## Linux 安装 SBTS
 
@@ -20,20 +20,38 @@ sbts version
 
 Windows 程序和离线网页可从 [Releases](https://github.com/rocket-tsang/singbox_tailscale/releases) 下载。维护者请参阅[发布说明](docs/RELEASE.md)。
 
-## Linux 部署预演与内核安装
+## Linux 部署预演与服务安装
 
 安装好 SBTS 后，将网页导出的配置私下传到目标 Linux VPS，并限制为仅管理员可读。以下命令要求 root 权限、AMD64 或 ARM64、systemd、可访问的 TUN 字符设备和 CAP_NET_ADMIN。首次安装需能通过 HTTPS 下载 [sing-box 1.14.11 官方发布包](https://github.com/SagerNet/sing-box/releases/tag/v1.14.11)。
+
+**正式安装会启用开机启动并立即运行代理，可能使用 Auth Key 注册 Tailscale 设备。** 请先核对出口、凭据和监听地址，使用真实配置进行部署。只想检查环境时仅执行第一条。
 
 ```bash
 sudo sbts install -c /root/config.yaml --dry-run
 sudo sbts install -c /root/config.yaml
-/opt/sbts/bin/sing-box version
+sudo sbts check
+sudo sbts status
 ```
 
 - 预演只读取环境、检查配置和短暂绑定监听端口，不下载、不写文件。VLESS、VMess、AnyTLS 和启用的订阅服务检查 TCP，Hysteria2 和 TUIC 检查 UDP。端口检查只反映当时的占用情况。
 - 两个命令都会检查接口名、已有 SBTS 服务文件、运行配置和 Tailscale 状态路径。发现冲突时返回非零状态。请先确认已有部署的归属，不要为通过检查而删除设备状态。
 - `sing_box_version` 留空或省略时使用 1.14.11，目前仅接受这一固定版本。安装时持有目录锁，核对预置的压缩包和程序 SHA256，仅提取指定的普通文件，执行版本与编译标签检查。安装到 `/opt/sbts/bin/sing-box-1.14.11` 并创建同目录的 `sing-box` 软链接。重复执行会校验并复用已有程序，拒绝覆盖异常文件或其他版本链接。
-- **安装成功仅代表内核就绪。** 这一步不会复制用户配置、生成运行 JSON、启动服务、注册 Tailscale 或更改路由。预期出口仍需实测。
+- 安装程序保存校验过的输入到 `/etc/sbts/config.yaml`，生成 `/etc/sbts/sing-box.json`。两者权限均为 0600。先对候选 JSON 执行内核检查，成功后才逐个原子替换文件。生成节点时可指定 `sudo sbts nodes -c /etc/sbts/sing-box.json --server entry.example.org`，请替换示例域名。
+- 专用单元位于 `/etc/systemd/system/sbts-sing-box.service`，以 root 运行。每次启动前校验配置，异常退出后由 systemd 限速重试。安装检查开机启用和进程状态，**Tailscale 是否登录、出口和断线行为仍需独立验证**。在线订阅服务需单独部署。
+- 部署状态目录须为 `/var/lib/` 下的独立规范路径，默认 `/var/lib/sing-box/tailscale`，权限 0700。首次安装拒绝接管已有状态或不完整部署。重复安装保留同一路径的设备身份，复用未显式修改的协议凭据和有效证书。运行中的服务跳过原有接口和相同监听端口探测。运行配置未变时不重启，已停用的服务会重新启动并启用。
+- 更新时使用部署目录外的配置副本。已有订阅 Token 时请保留当前值。启动或启用失败时会尝试恢复本次替换的文件和原服务状态，已安装的内核及产生的设备身份会保留。首次启动失败若留下状态，请检查日志并确认归属，避免误删设备身份。
+
+### 管理代理服务
+
+以下命令在 Linux VPS 上运行，固定操作 `sbts-sing-box.service`，无需传入 `-c`。日志可能包含敏感信息，请脱敏后分享。
+
+| 命令 | 用途 |
+| --- | --- |
+| `sudo sbts check` | 离线检查已部署的 JSON |
+| `sudo sbts status` | 查看加载、运行、开机启用状态、主进程和重启次数 |
+| `sudo sbts start` / `stop` / `restart` | 启动、停止或重启代理 |
+| `sudo sbts enable` / `disable` | 启用或取消开机启动，不改变当前进程状态 |
+| `sudo sbts logs -n 50` / `sudo sbts logs -f` | 查看最近 50 行或持续跟踪日志 |
 
 ## 使用 CLI
 

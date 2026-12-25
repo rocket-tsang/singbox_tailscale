@@ -17,7 +17,7 @@ func TestDryRun(t *testing.T) {
 	c.Tailscale.State = t.TempDir()
 	c.Tailscale.Auth = "tskey-auth-test-only"
 	var out bytes.Buffer
-	err := Run(context.Background(), &out, c, true)
+	err := Run(context.Background(), &out, c, nil, true)
 	if err == nil || !strings.Contains(err.Error(), "接口已存在") || !strings.Contains(err.Error(), c.Tailscale.State) {
 		t.Fatalf("expected conflicts: %v", err)
 	}

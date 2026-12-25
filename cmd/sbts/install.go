@@ -9,16 +9,16 @@ import (
 
 func registerInstall(root *cobra.Command, file *string) {
 	var dry bool
-	cmd := &cobra.Command{Use: "install", Short: "Linux 部署检查并安装 sing-box 内核（暂不启动服务）", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "install", Short: "Linux 部署配置并启用、启动 sing-box 服务", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		path := *file
 		if path == "" {
 			path = "config.yaml"
 		}
-		c, err := config.Load(path)
+		c, raw, err := config.LoadSource(path)
 		if err != nil {
 			return err
 		}
-		return deploy.Run(cmd.Context(), cmd.OutOrStdout(), c, dry)
+		return deploy.Run(cmd.Context(), cmd.OutOrStdout(), c, raw, dry)
 	}}
 	cmd.Flags().BoolVar(&dry, "dry-run", false, "仅预演和探测端口，不下载或写入文件")
 	root.AddCommand(cmd)

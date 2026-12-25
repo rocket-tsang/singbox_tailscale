@@ -9,6 +9,6 @@ import (
 	"sbts/internal/config"
 )
 
-func Run(context.Context, io.Writer, config.Config, bool) error {
+func Run(context.Context, io.Writer, config.Config, []byte, bool) error {
 	return errors.New("install 仅支持 Linux，请在目标 VPS 上执行；离线校验请使用 validate")
 }
