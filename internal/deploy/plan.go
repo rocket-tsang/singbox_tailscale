@@ -26,7 +26,7 @@ func bindings(c config.Config) []binding {
 		result = append(result, binding{name, network, net.JoinHostPort(c.Server.Listen, strconv.Itoa(p.Port))})
 	}
 	if c.Subscription.Enabled {
-		result = append(result, binding{"subscription", "tcp", c.Subscription.Address()})
+		result = append(result, binding{"subscription", c.Subscription.Network(), c.Subscription.Address()})
 	}
 	return result
 }
@@ -43,7 +43,7 @@ func probe(out io.Writer, c config.Config, running ...config.Config) error {
 		if b.network == "udp" {
 			listener, err = net.ListenPacket("udp", b.address)
 		} else {
-			listener, err = net.Listen("tcp", b.address)
+			listener, err = net.Listen(b.network, b.address)
 		}
 		status := "可绑定"
 		if err != nil {
@@ -59,6 +59,14 @@ func probe(out io.Writer, c config.Config, running ...config.Config) error {
 
 func existingBinding(b binding, previous config.Config) bool {
 	for _, old := range bindings(previous) {
+		// 同端口切换 IPv4 回环与通配监听时，旧订阅会先停止。
+		if old.name == "subscription" && b.name == "subscription" && (old.network == "tcp4" || b.network == "tcp4") {
+			_, oldPort, _ := net.SplitHostPort(old.address)
+			_, newPort, _ := net.SplitHostPort(b.address)
+			if oldPort == newPort {
+				return true
+			}
+		}
 		if (old.name == "subscription") == (b.name == "subscription") && old.network == b.network && old.address == b.address {
 			return true
 		}

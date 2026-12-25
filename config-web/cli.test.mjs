@@ -36,6 +36,17 @@ try {
     first = result;
     assert.equal(JSON.parse(result).inbounds.length, 5);
     if (process.argv[3]) execFileSync(process.argv[3], ["check", "-c", target]);
+    for (const [listen,public_host,domain,base] of [
+      ["0.0.0.0","203.0.113.10","","http://203.0.113.10:18080"],
+      ["127.0.0.1","","sub.example.org","https://sub.example.org"],
+    ]) {
+      const cfg={...d,subscription:{...d.subscription,listen,public_host,domain}};
+      writeFileSync(file,output(cfg,fmt));
+      execFileSync(cli,["subscription","token-reset","-c",file]);
+      const links=execFileSync(cli,["subscription","urls","-c",file],{encoding:"utf8"}).trim().split(/\r?\n/);
+      assert.equal(links.length,4);
+      assert.ok(links.every(link=>link.startsWith(base+"/sub/")));
+    }
     console.log(fmt, "OK");
   }
   const sock = createServer();

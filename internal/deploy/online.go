@@ -15,7 +15,7 @@ func checkSubscription(s config.Subscription) error {
 	}
 	transport := &http.Transport{DisableKeepAlives: true}
 	client := http.Client{Transport: transport, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Head("http://" + s.Address() + "/sub/" + s.Token + "/singbox")
+	resp, err := client.Head("http://" + s.LocalAddress() + "/sub/" + s.Token + "/singbox")
 	if err != nil {
 		return errors.New("订阅回环请求失败，请检查订阅服务日志")
 	}

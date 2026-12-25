@@ -37,3 +37,18 @@ func TestProbe(t *testing.T) {
 		t.Fatal(b)
 	}
 }
+func TestSubscriptionModeSwitch(t *testing.T) {
+	var local config.Config
+	local.Subscription = config.Subscription{Enabled: true, Listen: "127.0.0.1", Port: 18080}
+	public := local
+	public.Subscription.Listen = "0.0.0.0"
+	public.Subscription.PublicHost = "203.0.113.10"
+	pub := bindings(public)[0]
+	if pub.network != "tcp4" || !existingBinding(pub, local) || !existingBinding(bindings(local)[0], public) {
+		t.Fatal("同端口切换订阅模式误报冲突")
+	}
+	public.Subscription.Port++
+	if existingBinding(bindings(public)[0], local) {
+		t.Fatal("新端口必须探测")
+	}
+}

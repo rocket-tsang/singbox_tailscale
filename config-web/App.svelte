@@ -20,6 +20,9 @@
   } from "lucide-svelte";
   import {
     initial,
+    accessMode,
+    setAccess,
+    type AccessMode,
     validate,
     read,
     output,
@@ -35,14 +38,16 @@
     show = $state(false),
     attempted = $state(false),
     file: HTMLInputElement;
+  let mode = $state<AccessMode>("local");
   let t = $derived(d.tailscale),
-    errors = $derived(validate(d)),
+    errors = $derived(validate(d, mode)),
     error = $derived(Object.values(errors)[0]),
     count = $derived(keys.filter((k) => d.protocols[k].enabled).length);
   let toast: Toast, dialog: HTMLDialogElement;
   let pending = $state<ReturnType<typeof initial> | null>(null);
   function apply(next: ReturnType<typeof initial> | null) {
     d = next ?? initial();
+    mode = accessMode(d.subscription);
     if (!next) fmt = "YAML";
     attempted = false;
     show = false;
@@ -324,6 +329,18 @@
         </h2>
         {#if d.subscription.enabled}
           <div class="fields">
+            <label class="wide">
+              订阅访问模式
+              <select value={mode} aria-invalid={attempted && !!errors.subListen}
+                onchange={(e) => {
+                  mode = e.currentTarget.value as AccessMode;
+                  setAccess(d.subscription, mode);
+                }}>
+                <option value="local">本机模式 · HTTP</option>
+                <option value="public">公网 IPv4 · HTTP 明文</option>
+                <option value="https">HTTPS 域名 · 反向代理</option>
+              </select>
+            </label>
             <label>
               节点名称前缀<input
                 placeholder="USA"
@@ -338,10 +355,7 @@
               />
             </label>
             <label>
-              本机监听地址<input
-                aria-invalid={attempted && !!errors.subListen}
-                bind:value={d.subscription.listen}
-              />
+              监听地址<input readonly value={d.subscription.listen} />
             </label>
             <label>
               订阅端口<input
@@ -350,13 +364,23 @@
                 bind:value={d.subscription.port}
               />
             </label>
+            {#if mode === "public"}
             <label class="wide">
-              HTTPS 订阅域名<input
-                placeholder="sub.example.com（可选）"
+              订阅公网 IPv4 <em>*</em><input
+                placeholder="203.0.113.10"
+                aria-invalid={attempted && !!errors.subPublic}
+                bind:value={d.subscription.public_host}
+              />
+            </label>
+            {:else if mode === "https"}
+            <label class="wide">
+              HTTPS 订阅域名 <em>*</em><input
+                placeholder="sub.example.com"
                 aria-invalid={attempted && !!errors.subDomain}
                 bind:value={d.subscription.domain}
               />
             </label>
+            {/if}
             <label class="wide">
               访问 Token
               <div class="input">
@@ -376,9 +400,13 @@
               </div>
             </label>
           </div>
-          <p>
-            导出后需在服务器启动订阅服务。公网访问需另行配置 HTTPS 反向代理。
-          </p>
+          {#if mode === "public"}
+            <p class="public-warning">所有 IPv4 接口均可接收连接。HTTP 会明文传输 Token 和节点凭据，建议使用 HTTPS 域名。</p>
+          {:else if mode === "https"}
+            <p>请在服务器配置 HTTPS 反向代理，转发到本机订阅端口。</p>
+          {:else}
+            <p>仅允许服务器本机访问。入口服务器用于生成客户端节点。</p>
+          {/if}
         {:else}<p>
             默认关闭。启用后可配置 Base64、Mihomo 和 sing-box 动态订阅。
           </p>{/if}

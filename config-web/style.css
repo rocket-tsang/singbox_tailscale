@@ -96,6 +96,7 @@ p,
   margin-left: 6px;
 }
 button,
+select,
 input {
   border: 1px solid #344155;
   border-radius: 8px;
@@ -175,13 +176,13 @@ label {
   min-width: 0;
   font-size: 13px;
 }
-input:not([type="checkbox"]):not([hidden]) {
+select, input:not([type="checkbox"]):not([hidden]) {
   display: block;
   width: 100%;
   margin-top: 7px;
   font-size: 14px;
 }
-input:focus {
+select:focus, input:focus {
   outline: 2px solid #33b8a5;
 }
 input {
@@ -328,10 +329,11 @@ html {
   scrollbar-color: #39495e transparent;
   scrollbar-width: thin;
 }
-input, .input button {
+select, input, .input button {
   background: #0d141f;
 }
 input::placeholder { color: #8799b1; }
+.public-warning { color: #ffc075; }
 input:disabled { opacity: .5; }
 .primary {
   background: #60e4c5;
@@ -425,10 +427,11 @@ html.light {
   color-scheme: light;
   scrollbar-color: #bccad5 transparent;
   body {background:#f3f6fa;color:#192c3b}
-  header, article, button, input, .input button, .code {
+  header, article, button, select, input, .input button, .code {
     background:white;color:#1d3346;border-color:#d5dfe8;
   }
   .sub, p, .hint, summary, .input button {color:#51657a}
+  .public-warning {color:#93400c}
   summary,.row,.sub {border-color:#dfe7ed}
   input::placeholder {color:#657890}
   .primary, .switch[aria-checked="true"] {background:#08796b;color:white}

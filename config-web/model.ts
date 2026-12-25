@@ -29,6 +29,7 @@ export function initial() {
       name: "",
       server: "",
       listen: "127.0.0.1",
+      public_host: "",
       port: 18080,
       domain: "",
       token: "",
@@ -123,7 +124,9 @@ export function output(
   const data = {
     ...d,
     sing_box_version: d.sing_box_version || undefined,
-    subscription: d.subscription.enabled ? d.subscription : undefined,
+    subscription: d.subscription.enabled
+      ? { ...d.subscription, public_host: d.subscription.public_host || undefined }
+      : undefined,
     protocols: Object.fromEntries(
       Object.entries(d.protocols).filter(([, p]) => p.enabled),
     ),
@@ -146,7 +149,25 @@ export function output(
   );
   return fmt === "JSON" ? JSON.stringify(safe, null, 2) : stringify(safe);
 }
-export function validate(d: ReturnType<typeof initial>) {
+type Subscription = ReturnType<typeof initial>["subscription"];
+export type AccessMode = "local" | "public" | "https";
+export function accessMode(s: Subscription): AccessMode {
+  return s.listen === "0.0.0.0" ? "public" : s.domain ? "https" : "local";
+}
+export function setAccess(s: Subscription, mode: AccessMode) {
+  s.listen = mode === "public" ? "0.0.0.0" : "127.0.0.1";
+  if (mode !== "public") s.public_host = "";
+  if (mode !== "https") s.domain = "";
+}
+function publicIPv4(value: string) {
+  if (!z.ipv4().safeParse(value).success) return false;
+  const [a,b] = value.split(".").map(Number);
+  return a > 0 && a < 224 && a !== 10 && a !== 127 &&
+    !(a === 100 && b >= 64 && b <= 127) &&
+    !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) &&
+    !(a === 192 && b === 168);
+}
+export function validate(d: ReturnType<typeof initial>, mode = accessMode(d.subscription)) {
   const t = d.tailscale;
   const errors: Record<string, string> = {};
   if (!t.hostname.trim()) errors.hostname = "请填写节点主机名";
@@ -191,13 +212,18 @@ export function validate(d: ReturnType<typeof initial>) {
           ));
     if (!host(s.server))
       errors.subServer = "请填写入口服务器 IP 或域名，不含端口";
-    if (s.domain && !host(s.domain))
-      errors.subDomain = "订阅域名不含协议、路径或端口";
-    if (!(
-      s.listen === "::1" ||
-      (s.listen.startsWith("127.") && z.ipv4().safeParse(s.listen).success)
-    ))
-      errors.subListen = "请选择本机回环地址";
+    if (mode === "public") {
+      if (s.listen !== "0.0.0.0" || s.domain)
+        errors.subListen = "公网 IPv4 模式不能同时配置域名，请重新选择访问模式";
+      if (!publicIPv4(s.public_host))
+        errors.subPublic = "请填写公网 IPv4 地址，不含协议或端口";
+    } else {
+      if (s.public_host || !(s.listen === "::1" ||
+          (s.listen.startsWith("127.") && z.ipv4().safeParse(s.listen).success)))
+        errors.subListen = "本机和 HTTPS 模式仅允许回环监听，请重新选择访问模式";
+      if (mode === "https" && !host(s.domain))
+        errors.subDomain = "请填写 HTTPS 订阅域名，不含协议、路径或端口";
+    }
     if (
       !Number.isInteger(s.port) ||
       s.port < 1 ||

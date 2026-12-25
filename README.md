@@ -43,7 +43,15 @@ sudo sbts status
 
 ### 联动部署在线订阅
 
-在网页打开「在线订阅」并填写客户端入口地址。使用默认路径 `/usr/local/bin/sbts` 安装 CLI，再执行上面的预演与正式安装命令。启用 `subscription.enabled` 时会自动注册、启用并启动独立的 `sbts-subscription.service`，通过本机回环请求检查鉴权和 sing-box 订阅渲染。公网 HTTPS 仍需[配置反向代理](docs/ONLINE-SUBSCRIPTION.md)。
+在网页打开「在线订阅」，填写节点入口地址并选择订阅访问模式。使用默认路径 `/usr/local/bin/sbts` 安装 CLI，再执行上面的预演与正式安装命令。启用 `subscription.enabled` 时会自动注册、启用并启动独立的 `sbts-subscription.service`，通过本机回环请求检查鉴权和 sing-box 订阅渲染。
+
+| 访问模式 | 默认监听 | 订阅链接示例 |
+| --- | --- | --- |
+| 本机模式（默认） | `127.0.0.1` | `http://127.0.0.1:18080/sub/<Token>` |
+| 公网 IPv4 | `0.0.0.0` | `http://203.0.113.10:18080/sub/<Token>` |
+| HTTPS 域名 | `127.0.0.1` | `https://sub.example.com/sub/<Token>` |
+
+**公网 IPv4 模式直接提供 HTTP，Token 和节点凭据会明文传输。** 对公网长期使用建议选择 HTTPS 域名并配置反向代理。详见[模式选择与公网配置](docs/ONLINE-SUBSCRIPTION.md#订阅访问模式)。
 
 ```bash
 sudo sbts subscription status

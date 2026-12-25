@@ -172,7 +172,10 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 	running.Subscription.Enabled = d.subState.Active
 	portsErr := probe(out, c, running)
 	if c.Subscription.Enabled {
-		fmt.Fprintln(out, "计划：启用订阅服务并检查本机回环响应", c.Subscription.Address())
+		fmt.Fprintf(out, "订阅监听 %s，访问地址 %s，回环检查 %s\n", c.Subscription.Address(), c.Subscription.BaseURL(), c.Subscription.LocalAddress())
+		if c.Subscription.PublicIPv4() {
+			fmt.Fprintln(out, "警告：所有 IPv4 接口均可接收连接，公网 HTTP 会明文传输 Token 和节点凭据。")
+		}
 		if e := trustedDir("/usr/local/bin", false); e != nil {
 			return e
 		}
@@ -245,7 +248,7 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 	}
 	fmt.Fprintln(out, "运行配置已校验，代理服务已启用且当前运行中。Tailscale 连接和实际出口尚未验证。")
 	if c.Subscription.Enabled {
-		fmt.Fprintln(out, "订阅服务已启用，本机鉴权与渲染通过。运行 sudo sbts subscription urls 查看含 Token 的链接。公网 HTTPS 尚未验证。")
+		fmt.Fprintln(out, "订阅服务已启用，本机鉴权与渲染通过。运行 sudo sbts subscription urls 查看含 Token 的链接。公网可达性尚未验证。")
 	}
 	return nil
 }

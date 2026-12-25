@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, issue, output, read, validate } from "./model.ts";
+import { initial, issue, output, read, validate, accessMode, setAccess } from "./model.ts";
 test("字段定位、冲突端口和禁用协议", () => {
   const d = initial();
   assert.deepEqual(Object.keys(validate(d)), ["exit_node", "auth_key"]);
@@ -34,7 +34,27 @@ for (const fmt of ["YAML", "JSON"])
     assert.ok(!output(d, fmt, true).includes(s.token));
     s.port = 2082;
     s.listen = "0.0.0.0";
-    assert.ok(validate(d).subPort && validate(d).subListen);
+    assert.ok(validate(d).subPort && validate(d).subPublic);
+    s.port = 18080;
+    for (const value of ["::", "127.0.0.1","10.0.0.1","100.64.0.1","0.0.0.0","224.0.0.1","203.0.113.10:80","example.org"]) {
+      s.public_host = value;
+      assert.ok(validate(d).subPublic);
+    }
+    s.public_host = "203.0.113.10";
+    assert.equal(issue(d), "");
+    assert.deepEqual(read(output(d, fmt)), d);
+    assert.equal(accessMode(s), "public");
+    assert.ok(!output(d,fmt,true).includes(s.token));
+    s.domain = "sub.example.org";
+    assert.ok(validate(d).subListen);
+    setAccess(s,"https");
+    assert.equal(issue(d),"");
+    assert.equal(accessMode(read(output(d,fmt)).subscription),"https");
+    assert.ok(!output(d,fmt).includes("public_host"));
+    setAccess(s,"local");
+    assert.equal(s.domain,"");
+    assert.ok(validate(d,"https").subDomain);
+    assert.equal(accessMode(s),"local");
     s.enabled = false;
     d.protocols.anytls.listen_port = 2082;
     assert.ok(issue(d));
