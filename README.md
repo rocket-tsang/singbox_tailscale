@@ -72,6 +72,21 @@ sudo sbts subscription urls
 | `sudo sbts enable` / `disable` | 启用或取消开机启动，不改变当前进程状态 |
 | `sudo sbts logs -n 50` / `sudo sbts logs -f` | 查看最近 50 行或持续跟踪日志 |
 
+## Linux 卸载
+
+```sh
+sudo sbts uninstall --dry-run          # 预览普通卸载
+sudo sbts uninstall --purge --dry-run  # 预览彻底卸载
+sudo sbts uninstall                    # 输入 uninstall 确认
+sudo sbts uninstall --purge            # 输入 purge 确认，永久删除本地配置和设备身份
+```
+
+两种卸载方式任选其一。命令停止并禁用托管订阅服务和主服务，删除对应单元、校验通过的专用 sing-box 内核及其链接。仅当当前运行的程序就是 `/usr/local/bin/sbts` 时才删除该 CLI。自定义安装路径和独立安装的 sing-box 保持原样。
+
+普通卸载保留 `/etc/sbts/config.yaml`、`/etc/sbts/sing-box.json`、配置摘要 `/etc/sbts/.sbts-retained` 和 Tailscale 状态目录。重装 CLI 后运行 `sudo sbts install -c /etc/sbts/config.yaml` 可复用原配置。重装前请勿修改保留文件，需要调整时可用另一份配置作为输入。
+
+`--purge` 还会删除上述托管配置、摘要和本地设备状态，不会注销远端设备。遇到未知状态文件、非托管单元或配置不一致时会拒绝清理。卸载前请备份所需数据，并确保有独立于该服务的管理连接。
+
 ## 使用 CLI
 
 在仓库根目录用 Go 1.24 或更新版本构建。以下命令以 Linux 为例，使用网页下载的 config.yaml，也支持 config.json。可用 [虚构样例](configs/example.yaml) 试跑，请勿直接部署样例。

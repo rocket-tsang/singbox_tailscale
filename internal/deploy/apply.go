@@ -93,10 +93,11 @@ func (d *deployment) load(s service) error {
 		}
 	}
 	installed := d.unit.before != nil
-	if installed != (d.run.before != nil) || installed != (d.source.before != nil) || (installed && !bytes.Equal(d.unit.before, []byte(systemd.Template))) {
+	hasConfig := installed || (d.run.before != nil && d.source.before != nil && d.retained())
+	if hasConfig != (d.run.before != nil) || hasConfig != (d.source.before != nil) || (installed && !bytes.Equal(d.unit.before, []byte(systemd.Template))) {
 		return errors.New("发现不完整或非 SBTS 管理的部署，拒绝覆盖")
 	}
-	if installed {
+	if hasConfig {
 		prev, err := config.ParseSource(d.source.before)
 		if err != nil {
 			return err

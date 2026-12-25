@@ -243,8 +243,14 @@ func Run(ctx context.Context, out io.Writer, c config.Config, raw []byte, dry bo
 	if err = trustedDir(c.Tailscale.State, false); err != nil {
 		return err
 	}
+	retained := d.retained()
 	if err = d.apply(mgr); err != nil {
 		return err
+	}
+	if retained {
+		if err := os.Remove(d.receipt()); err != nil && !os.IsNotExist(err) {
+			fmt.Fprintln(out, "未能清理卸载记录", err)
+		}
 	}
 	fmt.Fprintln(out, "运行配置已校验，代理服务已启用且当前运行中。Tailscale 连接和实际出口尚未验证。")
 	if c.Subscription.Enabled {

@@ -36,6 +36,7 @@ func run() error {
 	root.PersistentFlags().StringVarP(&file, "config", "c", "", "输入文件（配置生成默认 config.yaml，订阅默认 sing-box.json）")
 	registerVersion(root)
 	registerInstall(root, &file)
+	registerUninstall(root, &file)
 	registerService(root)
 	registerSubscriptions(root)
 	for _, name := range []string{"validate", "generate"} {
