@@ -11,14 +11,13 @@ import (
 	"path/filepath"
 	"sbts/internal/config"
 	"sbts/internal/subscription"
-	"strings"
 	"time"
 )
 
 func registerOnline(group *cobra.Command) {
 	for _, action := range []string{"start", "stop", "restart", "status", "serve", "urls", "token-reset"} {
 		var source string
-		cmd := &cobra.Command{Use: action, Args: cobra.NoArgs, Short: map[string]string{"start": "启动 systemd 订阅服务", "stop": "停止订阅服务", "restart": "重启订阅服务", "status": "查看服务状态", "serve": "前台运行本机 HTTP 服务", "urls": "显示订阅链接（含 Token）", "token-reset": "轮换 Token，立即撤销旧链接"}[action],
+		cmd := &cobra.Command{Use: action, Args: cobra.NoArgs, Short: map[string]string{"start": "启动 systemd 订阅服务", "stop": "停止订阅服务", "restart": "重启订阅服务", "status": "查看服务状态", "serve": "按配置监听 HTTP 订阅请求", "urls": "显示订阅链接（含 Token）", "token-reset": "轮换 Token，立即撤销旧链接"}[action],
 			RunE: func(cmd *cobra.Command, args []string) error {
 				file, _ := cmd.Flags().GetString("config")
 				switch action {
@@ -53,14 +52,7 @@ func registerOnline(group *cobra.Command) {
 					if s.Token == "" {
 						return errors.New("请先启动订阅服务或执行 token-reset")
 					}
-					base := "http://" + s.Address()
-					if s.Domain != "" {
-						host := s.Domain
-						if strings.Contains(host, ":") {
-							host = "[" + host + "]"
-						}
-						base = "https://" + host
-					}
+					base := s.BaseURL()
 					for _, suffix := range []string{"", "/base64", "/mihomo", "/singbox"} {
 						fmt.Println(base + "/sub/" + s.Token + suffix)
 					}
@@ -73,7 +65,10 @@ func registerOnline(group *cobra.Command) {
 				if e != nil {
 					return e
 				}
-				ln, e := net.Listen("tcp", s.Address())
+				if s.PublicIPv4() {
+					fmt.Fprintln(cmd.ErrOrStderr(), "警告：公网 HTTP 会明文传输订阅 Token 和节点凭据，建议使用 HTTPS 域名。")
+				}
+				ln, e := net.Listen(s.Network(), s.Address())
 				if e != nil {
 					return e
 				}

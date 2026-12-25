@@ -1,6 +1,33 @@
 # 在线订阅部署与使用手册
 
-SBTS 从服务端配置生成客户端订阅。只想在本机试用时，完成前两节即可。公网部署时，由 Caddy 提供 HTTPS，SBTS 只接收本机请求。订阅服务独立于 sing-box，成功下载订阅只能证明配置可读取和转换。
+SBTS 从服务端配置生成客户端订阅。订阅服务独立于 sing-box，成功下载订阅只能证明配置可读取和转换。
+
+## 订阅访问模式
+
+网页根据 `listen`、`public_host` 和 `domain` 识别模式。旧 v1 文件无需迁移，省略监听地址时默认使用 `127.0.0.1`。本机和 HTTPS 仍支持旧配置中的回环地址，例如 `::1`。新增加的 `public_host` 仅在公网 IPv4 模式填写，使用该字段时请同步更新 CLI。
+
+| 模式 | listen | public_host | domain | 访问方式 |
+| --- | --- | --- | --- | --- |
+| 本机 | 127.0.0.1 | 留空 | 留空 | VPS 本机 HTTP |
+| 公网 IPv4 | 0.0.0.0 | VPS 对外 IPv4 | 留空 | 直接 HTTP，使用订阅端口 |
+| HTTPS 域名 | 127.0.0.1 | 留空 | 订阅域名 | HTTPS 反向代理 |
+
+公网 IPv4 示例使用文档示例地址。请将 `server` 替换为代理客户端连接的节点地址，将 `public_host` 替换为客户端下载订阅使用的公网 IPv4。这两个地址可以不同。
+
+```yaml
+subscription:
+  enabled: true
+  server: 203.0.113.10
+  listen: 0.0.0.0
+  port: 18080
+  public_host: 203.0.113.10
+  domain: ""
+  token: ""
+```
+
+此时服务监听所有 IPv4 接口，`sbts subscription urls` 输出形如 `http://203.0.113.10:18080/sub/<Token>` 的链接。不要把协议、端口、路径或私网 IP 填进 `public_host`。配置校验不检查 IP 归属或外部连通性。
+
+**HTTP 会明文传输 Token 和整个订阅内容，包括节点凭据。** 建议在公网使用[HTTPS 域名模式](#配置公网-https)。若选择直接 HTTP，请在 VPS 防火墙和云安全组中限制订阅 TCP 端口的访问来源。安装程序不会自动修改防火墙或 NAT 映射。切换回本机或 HTTPS 后请撤销不再需要的端口放行规则。
 
 ## 准备配置
 
@@ -44,7 +71,28 @@ Token 留空时首次启动自动生成 32 字节随机值并写回用户配置�
 
 在 VPS 本机使用下方[验证方法](#验证订阅)检查链接。前台测试结束后按 Ctrl+C 释放端口。准备公网部署时，将 `domain` 改为实际订阅域名，保留刚写入的 Token。
 
+## 与代理一起部署
+
+在使用 systemd 的 Linux VPS 上，按 [README 部署步骤](../README.md#linux-部署预演与服务安装) 将 CLI 安装到 `/usr/local/bin/sbts`。准备启用了订阅的完整用户配置。若使用此方式，无需先生成服务端 JSON，也无需手动复制单元文件。
+
+```sh
+sudo sbts install -c /root/config.yaml --dry-run
+sudo sbts install -c /root/config.yaml
+sudo sbts status
+sudo sbts subscription status
+sudo sbts subscription urls
+```
+
+正式安装会启动代理并可能注册 Tailscale 设备。安装程序始终向本机发送带鉴权的 HEAD 请求，检查 sing-box 格式响应。公网 IPv4 模式也只访问 127.0.0.1，不向 public_host 发送 Token。默认不会在安装输出中展示完整链接。
+
+- 自动生成的 Token 写入 `/etc/sbts/config.yaml`，原始上传文件保持不变。更新时可留空，自动沿用已部署的最新值。不同的显式 Token 会阻止覆盖，请通过 token-reset 轮换。
+- 修改监听地址或端口时重新启动订阅服务。仅修改名称或入口地址时，服务会在下一次请求读取部署文件。变更访问模式、域名或公网地址后请重新获取链接并更新客户端。订阅与代理独立运行，单独启停订阅不会停止代理。
+- 关闭订阅并重新部署后，订阅服务停止且取消开机启动。若配置中省略订阅段，再次启用并留空 Token 会生成新链接。若曾手工安装同名单元，请先检查服务归属并备份配置，自动流程不会覆盖手工单元。
+- 初次启动或更新失败时，用 `sudo journalctl -u sbts-subscription.service -n 50 --no-pager` 检查日志。请勿公开原始日志或链接。
+
 ## Linux systemd
+
+以下为单独安装订阅服务的方式。已由 `sbts install` 托管的实例请跳过本节。
 
 以下以首次安装为例，使用 root，在含有对应架构 sbts、已启用订阅的 config.yaml、服务端 sing-box.json 和 deploy 目录的位置执行。已有安装请先备份，勿覆盖现有凭据。
 
