@@ -1,0 +1,23 @@
+[Unit]
+Description=SBTS subscription server
+After=network.target
+StartLimitBurst=4
+StartLimitIntervalSec=60
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/sbts subscription serve -c /etc/sbts/config.yaml
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/sbts
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

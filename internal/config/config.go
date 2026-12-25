@@ -41,9 +41,10 @@ type Endpoint struct {
 	MTU       int      `yaml:"system_interface_mtu" json:"system_interface_mtu"`
 }
 type Config struct {
-	Schema  int    `yaml:"schema_version"`
-	Version string `yaml:"sing_box_version"`
-	Server  struct {
+	Subscription Subscription
+	Schema       int    `yaml:"schema_version"`
+	Version      string `yaml:"sing_box_version"`
+	Server       struct {
 		Listen string
 		IPv6   bool `yaml:"enable_ipv6"`
 	}
@@ -73,6 +74,7 @@ func Load(file string) (c Config, err error) {
 		return c, errors.New("文件过大或 JSON 格式无效")
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
+	c.Subscription = Subscription{Listen: "127.0.0.1", Port: 18080}
 	dec.KnownFields(true)
 	if dec.Decode(&c) != nil || dec.Decode(new(any)) != io.EOF {
 		return c, errors.New("无法解析 SBTS v1，检查字段名、重复键和类型")
@@ -136,6 +138,12 @@ func (c *Config) check() error {
 	}
 	if len(ports) == 0 {
 		return errors.New("至少启用一个协议")
+	}
+	if c.Subscription.Enabled {
+		if ports[c.Subscription.Port] {
+			return errors.New("订阅端口与入站冲突")
+		}
+		return c.Subscription.Validate()
 	}
 	return nil
 }

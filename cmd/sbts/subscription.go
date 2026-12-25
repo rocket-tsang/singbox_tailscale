@@ -8,7 +8,8 @@ import (
 )
 
 func registerSubscriptions(root *cobra.Command) {
-	group := &cobra.Command{Use: "subscription", Short: "本地订阅管理"}
+	group := &cobra.Command{Use: "subscription", Short: "本地与在线订阅管理"}
+	registerOnline(group)
 	root.AddCommand(group)
 	for _, export := range []bool{false, true} {
 		var server, prefix, dir string

@@ -34,7 +34,7 @@ sing-box check -c sing-box.json
 ./sbts subscription generate --server proxy.example.com --name 香港 -o subscriptions
 ```
 
-第一条输出逐行分享链接，第二条同时在终端显示二维码。第三条创建新目录，已有目录不会被覆盖。再次导出时换用新目录。更改服务器配置后请重新生成并导入，本阶段不提供在线订阅地址。
+第一条输出逐行分享链接，第二条同时在终端显示二维码。第三条创建新目录，已有目录不会被覆盖。再次导出时换用新目录。需要在线刷新时使用下方订阅服务。
 
 | 产物 | 用法 |
 | --- | --- |
@@ -47,6 +47,63 @@ sing-box check -c sing-box.json
 两份完整客户端配置均使用本地混合代理端口 7890，选择组 SBTS 默认使用第一个节点。桌面端可将应用的 HTTP 或 SOCKS 代理设为 127.0.0.1:7890。不要同时占用同一端口。
 
 Reality 只输出公钥。Hysteria2 链接附带 pinSHA256。客户端对自签证书和链接参数的支持有差异，尤其是 TUIC 和 AnyTLS，若扫码后证书验证失败，请用支持指定证书的客户端加载对应 .crt，或导入完整 sing-box 客户端配置。分享链接、二维码和订阅文件均含客户端凭据，请勿公开。自定义输出目录请放在版本库外。
+
+## 在线订阅
+
+在网页「在线订阅」中打开开关，或向 v1 用户配置添加以下字段。旧文件默认关闭。入口地址是客户端连接的 VPS，域名是提供订阅下载的 HTTPS 地址，两者可不同。
+
+```yaml
+subscription:
+  enabled: true
+  name: USA
+  server: entry.example.com
+  listen: 127.0.0.1
+  port: 18080
+  domain: sub.example.com
+  token: ""
+```
+
+### 前台运行
+
+请使用自己的入口和域名。本机测试时将 domain 留空。服务读取用户配置同目录的服务端 sing-box.json，可用 --source 指定其他路径。
+
+```sh
+./sbts subscription serve -c config.yaml
+# 在第二个终端运行
+./sbts subscription urls -c config.yaml
+./sbts subscription token-reset -c config.yaml
+```
+
+Token 留空时首次启动自动生成 32 字节随机值并写回用户配置。轮换会原子替换同一文件，可能改变格式，目录须可写。重置立即撤销旧地址，请重新执行 urls 并更新客户端。替换用户配置时保留最新 Token，避免意外恢复旧地址。不要公开订阅链接或将路径记入访问日志。
+
+### Linux systemd
+
+以下以首次安装为例，使用 root，在含有对应架构 sbts、已启用订阅的 config.yaml、服务端 sing-box.json 和 deploy 目录的位置执行。已有安装请先备份，勿覆盖现有凭据。
+
+```sh
+install -m 755 sbts /usr/local/bin/sbts
+install -d -m 700 /etc/sbts
+install -m 600 config.yaml sing-box.json /etc/sbts/
+install -m 644 deploy/sbts-subscription.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable sbts-subscription.service
+sbts subscription start
+sbts subscription status
+sbts subscription urls
+```
+
+管理命令 start、stop、restart、status 控制 sbts-subscription.service。urls 和 token-reset 默认使用 /etc/sbts/config.yaml。启动失败可查看 `journalctl -u sbts-subscription -n 50`。修改监听地址或端口后需要 restart。前台服务使用 Ctrl+C 停止。
+
+服务只监听回环地址。公网访问时将 [Caddy 示例](deploy/Caddyfile.example) 中的域名和上游地址替换为实际值，配置好 DNS 和 HTTPS 反向代理后再使用域名链接。domain 仅影响 urls 输出，不自动安装 Caddy 或签发证书。
+
+| 请求路径 | 响应 |
+| --- | --- |
+| /sub/令牌 | 按 User-Agent 识别 Clash、Mihomo、sing-box，其他返回 Base64 |
+| /sub/令牌/base64 | 聚合分享链接 |
+| /sub/令牌/mihomo | Mihomo YAML |
+| /sub/令牌/singbox | sing-box 客户端 JSON |
+
+建议优先使用固定格式链接。每次请求读取最新服务端 JSON，更新节点后请确保订阅服务读取的文件与实际运行配置一致。无需执行本地 subscription generate。订阅服务不会重启 sing-box。
 
 ## 快速使用
 

@@ -2,11 +2,16 @@
 
 记录日期为 2026-12-25。当前里程碑为静态网页与第一阶段离线 Go CLI。
 
+## 在线订阅第二阶段
+
+- Web 新增可选 subscription 面板，默认关闭，导出时支持 Token 遮罩预览。Go 校验兼容旧 v1 配置。
+- 已接入本机 HTTP 动态订阅、格式自动识别、Token 生成与轮换、链接查询和 systemd 管理命令。部署示例位于 deploy。
+- Go 测试覆盖拒绝无效 Token、格式选择、服务端配置更新和损坏文件处理。Windows 环境尚未验证 Linux systemd、实际域名 HTTPS 和客户端定时刷新。
+
 ## 本地订阅第一阶段
 
 - 已实现 nodes、nodes --qr 和 subscription generate。入口地址由 --server 提供，可用 --name 添加前缀。支持五协议链接、PNG、Base64、Mihomo、sing-box 和公开证书导出。
 - 虚构五节点客户端配置通过 sing-box 1.14.11 check。Mihomo 和 sing-box Windows 已使用完整客户端配置完成五协议联网测试，单独扫码导入仍待验证。
-- 在线订阅服务、Token 与自动更新未实现。
 
 ## CLI 第一阶段
 

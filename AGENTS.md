@@ -6,7 +6,7 @@
 
 1. 阅读 [README](README.md) 和 [PROGRESS](PROGRESS.md)，再检查 `git status --short`。保留与当前任务无关的本地修改。
 2. Web 位于 config-web，Go CLI 入口位于 cmd/sbts，配置模型与生成逻辑位于 internal/config。架构和开发需求文档包含未来规划。
-3. 当前 CLI 仅做离线校验和生成。测试用虚构凭据，无需连接真实 Tailscale 网络。
+3. CLI 支持离线生成与可选在线订阅。动态渲染位于 internal/subscription，管理命令位于 cmd/sbts/online.go。测试使用虚构凭据和临时回环端口，不连接真实 Tailscale 网络。
 
 ## 文件职责
 

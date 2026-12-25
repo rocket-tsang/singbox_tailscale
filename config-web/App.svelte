@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Network,
+    Rss,
     Sun,
     Moon,
     Upload,
@@ -109,7 +110,9 @@
     return f === "uuid"
       ? crypto.randomUUID()
       : Array.from(
-          crypto.getRandomValues(new Uint8Array(f === "short_id" ? 4 : 20)),
+          crypto.getRandomValues(
+            new Uint8Array(f === "short_id" ? 4 : f === "token" ? 32 : 20),
+          ),
           (n) => n.toString(16).padStart(2, "0"),
         ).join("");
   }
@@ -307,6 +310,78 @@
             </div>
           </details>
         {/each}
+      </article>
+      <article>
+        <h2>
+          <Rss />在线订阅
+          <button
+            class="switch ml-auto"
+            role="switch"
+            aria-label="启用在线订阅"
+            aria-checked={d.subscription.enabled}
+            onclick={() => (d.subscription.enabled = !d.subscription.enabled)}
+          ></button>
+        </h2>
+        {#if d.subscription.enabled}
+          <div class="fields">
+            <label>
+              节点名称前缀<input
+                placeholder="USA"
+                bind:value={d.subscription.name}
+              />
+            </label>
+            <label>
+              入口服务器 <em>*</em><input
+                placeholder="入口 VPS 的 IP 或域名"
+                aria-invalid={attempted && !!errors.subServer}
+                bind:value={d.subscription.server}
+              />
+            </label>
+            <label>
+              本机监听地址<input
+                aria-invalid={attempted && !!errors.subListen}
+                bind:value={d.subscription.listen}
+              />
+            </label>
+            <label>
+              订阅端口<input
+                type="number"
+                aria-invalid={attempted && !!errors.subPort}
+                bind:value={d.subscription.port}
+              />
+            </label>
+            <label class="wide">
+              HTTPS 订阅域名<input
+                placeholder="sub.example.com（可选）"
+                aria-invalid={attempted && !!errors.subDomain}
+                bind:value={d.subscription.domain}
+              />
+            </label>
+            <label class="wide">
+              访问 Token
+              <div class="input">
+                <input
+                  type={show ? "text" : "password"}
+                  autocomplete="off"
+                  placeholder="留空，首次启动时自动生成"
+                  aria-invalid={attempted && !!errors.subToken}
+                  bind:value={d.subscription.token}
+                />
+                <button
+                  title="生成订阅 Token"
+                  onclick={() => (d.subscription.token = random("token"))}
+                >
+                  <Dices />
+                </button>
+              </div>
+            </label>
+          </div>
+          <p>
+            导出后需在服务器启动订阅服务。公网访问需另行配置 HTTPS 反向代理。
+          </p>
+        {:else}<p>
+            默认关闭。启用后可配置 Base64、Mihomo 和 sing-box 动态订阅。
+          </p>{/if}
       </article>
     </div>
     <aside>

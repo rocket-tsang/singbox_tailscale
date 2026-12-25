@@ -1,0 +1,6 @@
+sub.example.com {
+    handle /sub/* {
+        reverse_proxy 127.0.0.1:18080
+    }
+    respond 404
+}

@@ -24,6 +24,15 @@ export const extras = [
 export function initial() {
   return {
     schema_version: 1,
+    subscription: {
+      enabled: false,
+      name: "",
+      server: "",
+      listen: "127.0.0.1",
+      port: 18080,
+      domain: "",
+      token: "",
+    },
     sing_box_version: "",
     server: { listen: "::", enable_ipv6: true },
     tls: { mode: "self_signed", server_name: "apple.com" },
@@ -68,6 +77,7 @@ const shape = (obj: object) =>
 const base = initial();
 const schema = z.strictObject({
   schema_version: z.literal(1),
+  subscription: z.strictObject(shape(base.subscription)).partial().optional(),
   sing_box_version: str.optional(),
   server: z.strictObject(shape(base.server)),
   tls: z.strictObject({ ...shape(base.tls), mode: z.literal("self_signed") }),
@@ -98,7 +108,12 @@ export function read(s: string) {
       ...d.protocols[key],
       enabled: false,
     };
-  return { ...d, ...v, protocols: d.protocols } as typeof d;
+  return {
+    ...d,
+    ...v,
+    subscription: { ...d.subscription, ...v.subscription },
+    protocols: d.protocols,
+  } as typeof d;
 }
 export function output(
   d: ReturnType<typeof initial>,
@@ -108,6 +123,7 @@ export function output(
   const data = {
     ...d,
     sing_box_version: d.sing_box_version || undefined,
+    subscription: d.subscription.enabled ? d.subscription : undefined,
     protocols: Object.fromEntries(
       Object.entries(d.protocols).filter(([, p]) => p.enabled),
     ),
@@ -116,7 +132,14 @@ export function output(
     JSON.stringify(data, (k, v) =>
       mask &&
       v &&
-      ["password", "uuid", "auth_key", "private_key", "short_id"].includes(k)
+      [
+        "password",
+        "uuid",
+        "auth_key",
+        "private_key",
+        "short_id",
+        "token",
+      ].includes(k)
         ? "••••••••"
         : v,
     ),
@@ -154,6 +177,36 @@ export function validate(d: ReturnType<typeof initial>) {
       )
     )
       errors[k] = "端口 " + p + " 重复，请修改";
+  }
+  const s = d.subscription;
+  if (s.enabled) {
+    const host = (v: string) =>
+      v.length <= 253 &&
+      !["0.0.0.0", "::"].includes(v) &&
+      (z.ipv6().safeParse(v).success ||
+        v
+          .split(".")
+          .every((label) =>
+            /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(label),
+          ));
+    if (!host(s.server))
+      errors.subServer = "请填写入口服务器 IP 或域名，不含端口";
+    if (s.domain && !host(s.domain))
+      errors.subDomain = "订阅域名不含协议、路径或端口";
+    if (!(
+      s.listen === "::1" ||
+      (s.listen.startsWith("127.") && z.ipv4().safeParse(s.listen).success)
+    ))
+      errors.subListen = "请选择本机回环地址";
+    if (
+      !Number.isInteger(s.port) ||
+      s.port < 1 ||
+      s.port > 65535 ||
+      active.some((k) => d.protocols[k].listen_port === s.port)
+    )
+      errors.subPort = "订阅端口无效或与代理端口重复";
+    if (s.token && !/^[a-zA-Z0-9_-]{32,128}$/.test(s.token))
+      errors.subToken = "Token 需为 32–128 位字母、数字、下划线或短横线";
   }
   return errors;
 }

@@ -49,13 +49,7 @@ func Export(dir string, nodes []Node) error {
 		return e
 	}
 	write := func(name string, data []byte) error { return os.WriteFile(filepath.Join(tmp, name), data, 0600) }
-	var names, links []string
-	var proxies, boxes []obj
 	for _, n := range nodes {
-		names = append(names, n.Name)
-		links = append(links, n.Link)
-		proxies = append(proxies, n.mihomo)
-		boxes = append(boxes, n.box)
 		id := n.box["type"].(string)
 		png, e := qrcode.Encode(n.Link, qrcode.Medium, 768)
 		if e != nil {
@@ -72,20 +66,36 @@ func Export(dir string, nodes []Node) error {
 			}
 		}
 	}
-	list := strings.Join(links, "\n")
-	boxes = append([]obj{{"type": "selector", "tag": "SBTS", "outbounds": names}}, boxes...)
-	box, e := json.MarshalIndent(obj{"inbounds": []obj{{"type": "mixed", "listen": "127.0.0.1", "listen_port": 7890}}, "outbounds": boxes, "route": obj{"final": "SBTS"}}, "", "  ")
+	files, e := render(nodes)
 	if e != nil {
 		return e
 	}
-	clash, e := yaml.Marshal(obj{"mixed-port": 7890, "allow-lan": false, "mode": "rule", "proxies": proxies, "proxy-groups": []obj{{"type": "select", "name": "SBTS", "proxies": names}}, "rules": []string{"MATCH,SBTS"}})
-	if e != nil {
-		return e
-	}
-	for file, data := range map[string][]byte{"nodes.txt": []byte(list + "\n"), "base64.txt": []byte(base64.StdEncoding.EncodeToString([]byte(list))), "mihomo.yaml": clash, "sing-box.json": box} {
+	for file, data := range files {
 		if e = write(file, data); e != nil {
 			return e
 		}
 	}
 	return os.Rename(tmp, dir)
+}
+
+func render(nodes []Node) (map[string][]byte, error) {
+	var names, links []string
+	var proxies, boxes []obj
+	for _, n := range nodes {
+		names = append(names, n.Name)
+		links = append(links, n.Link)
+		proxies = append(proxies, n.mihomo)
+		boxes = append(boxes, n.box)
+	}
+	list := strings.Join(links, "\n")
+	boxes = append([]obj{{"type": "selector", "tag": "SBTS", "outbounds": names}}, boxes...)
+	box, e := json.MarshalIndent(obj{"inbounds": []obj{{"type": "mixed", "listen": "127.0.0.1", "listen_port": 7890}}, "outbounds": boxes, "route": obj{"final": "SBTS"}}, "", "  ")
+	if e != nil {
+		return nil, e
+	}
+	clash, e := yaml.Marshal(obj{"mixed-port": 7890, "allow-lan": false, "mode": "rule", "proxies": proxies, "proxy-groups": []obj{{"type": "select", "name": "SBTS", "proxies": names}}, "rules": []string{"MATCH,SBTS"}})
+	if e != nil {
+		return nil, e
+	}
+	return map[string][]byte{"nodes.txt": []byte(list + "\n"), "base64.txt": []byte(base64.StdEncoding.EncodeToString([]byte(list))), "mihomo.yaml": clash, "sing-box.json": box}, nil
 }
