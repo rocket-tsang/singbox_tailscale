@@ -4,6 +4,10 @@ SBTS 是一个在浏览器本地运行的配置生成器。填写一个 Tailscal
 
 **目前提供 Web 配置器、Go 离线 CLI、可选的在线订阅服务和 Linux 部署工具。** 网页导出 SBTS v1 文件，CLI 可离线生成 sing-box JSON，也可在 Linux 上部署并管理独立的 systemd 代理服务。
 
+**第一次使用？** 跟着 [Web 图文上手指南](docs/GUIDELINE.md) 导出第一份 `config.yaml`。只体验网页时，无需安装 CLI 或准备服务器。已有配置可直接跳到 [CLI 校验与生成](#使用-cli) 或 [Linux 部署预演](#linux-部署预演与服务安装)。
+
+[![SBTS 离线配置器，左侧填写出口和协议，右侧实时预览 YAML](docs/images/web-overview.png)](docs/GUIDELINE.md)
+
 ## Linux 安装 SBTS
 
 首个公开版本发布后，Linux AMD64 和 ARM64 用户可在自己的工作目录下载脚本，检查后运行。需要 Bash、curl、awk 和 GNU coreutils。
@@ -208,6 +212,7 @@ pnpm run build
 
 ## 项目文档
 
+- [Web 图文上手指南与常见问题](docs/GUIDELINE.md)
 - [在线订阅部署与使用手册](docs/ONLINE-SUBSCRIPTION.md)
 - [当前进度与验收记录](docs/PROGRESS.md)
 - [技术架构与部署目录](docs/ARCHITECTURE.md)
