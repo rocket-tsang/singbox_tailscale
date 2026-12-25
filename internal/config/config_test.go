@@ -8,6 +8,42 @@ import (
 	"testing"
 )
 
+func TestBootstrapDNS(t *testing.T) {
+	c, err := Load("../../configs/example.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for ipv6, strategy := range map[bool]string{true: "prefer_ipv4", false: "ipv4_only"} {
+		c.Server.IPv6 = ipv6
+		data, err := Generate(c, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out struct {
+			Endpoints []M
+			DNS       struct {
+				Final, Strategy string
+				Servers         []M
+			}
+			Route M
+		}
+		if err := json.Unmarshal(data, &out); err != nil {
+			t.Fatal(err)
+		}
+		servers := map[any]M{}
+		for _, s := range out.DNS.Servers {
+			servers[s["tag"]] = s
+		}
+		local, proxy := servers["bootstrap"], servers["via-ts"]
+		if len(out.Endpoints) != 1 || out.Endpoints[0]["domain_resolver"] != "bootstrap" || local["type"] != "local" || local["detour"] != nil {
+			t.Fatal("Tailscale bootstrap DNS must work before tunnel startup")
+		}
+		if out.DNS.Final != "via-ts" || out.Route["default_domain_resolver"] != "via-ts" || out.DNS.Strategy != strategy || proxy["type"] != "udp" || proxy["server"] != "1.1.1.1" || proxy["detour"] != Out {
+			t.Fatal("proxy DNS must use Tailscale")
+		}
+	}
+}
+
 func TestWeb(t *testing.T) {
 	c, e := Load("../../configs/example.yaml")
 	if e != nil {

@@ -5,14 +5,14 @@
 ## 本地订阅第一阶段
 
 - 已实现 nodes、nodes --qr 和 subscription generate。入口地址由 --server 提供，可用 --name 添加前缀。支持五协议链接、PNG、Base64、Mihomo、sing-box 和公开证书导出。
-- Go 测试通过。虚构五节点客户端配置通过 sing-box 1.14.11 check。Mihomo 仅检查 YAML 结构，尚未核验真实客户端扫码、证书兼容性和端到端连接。
+- 虚构五节点客户端配置通过 sing-box 1.14.11 check。Mihomo 和 sing-box Windows 已使用完整客户端配置完成五协议联网测试，单独扫码导入仍待验证。
 - 在线订阅服务、Token 与自动更新未实现。
 
 ## CLI 第一阶段
 
 - 已实现 validate、generate、五协议入站、单 Tailscale endpoint、接口绑定、DNS、随机凭据、Reality 密钥、自签证书和同路径凭据复用。
 - Go 测试通过。Windows amd64 和 Linux amd64、arm64 编译成功。通过网页模型导出的两种格式在 Windows 上完成 CLI 转换，均通过 sing-box 1.14.11 check。
-- 尚未在 Linux 联网运行。实际出口、DNS 路径和断线时是否回落仍待验证。
+- Linux 实测发现控制端 DNS 依赖未就绪隧道。服务器给 Tailscale 单独指定本地 bootstrap 后成功登录。恢复可用中继后，两种客户端的五种协议共 20 次 HTTPS 请求全部通过，出口一致。Go 生成器已同步该 DNS 方案。独立 UDP 转发、DNS 抓包和断线回落测试仍待完成。
 
 ## 已实现
 

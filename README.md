@@ -21,7 +21,8 @@ sing-box check -c sing-box.json
 - 输出目录须已存在。使用独立的输出路径，勿将输出文件提交到仓库。JSON 包含明文密钥和内嵌 PEM，Linux 新文件权限为 0600。
 - 显式指定的协议凭据优先。同一路径再次生成会复用仍在输出中的凭据和匹配名称的未过期证书。移除协议后再添加可能生成新凭据，请事先备份。换新输出路径会生成新的缺省凭据。
 - Reality 使用独立 X25519 密钥，默认以证书名称作为握手域名，请按实际目标设置。VMess 使用 WS，默认路径 /vmess，未启用 TLS。其余三种协议共用一年期自签证书。
-- 所有入站及最终路由指向绑定 Tailscale 接口的 direct-via-tailscale。代理域名解析使用经该出站访问的 1.1.1.1。关闭 IPv6 时通配监听切换为 0.0.0.0，域名仅解析 IPv4。静态检查无法证明 Linux 实际出口或断线行为。
+- Tailscale endpoint 使用本地 `bootstrap` 解析控制端域名，避免启动时依赖尚未建立的隧道。旧配置需要用新版 CLI 重新生成，已有 v1 YAML / JSON 无需添加字段。
+- 所有入站及最终路由指向绑定 Tailscale 接口的 direct-via-tailscale。`dns.final` 和 `route.default_domain_resolver` 均指定 `via-ts`，代理域名解析经该出站访问 1.1.1.1。关闭 IPv6 时通配监听切换为 0.0.0.0，域名仅解析 IPv4。静态检查无法证明 Linux 实际出口或断线行为。
 
 ## 从服务端 JSON 生成本地订阅
 

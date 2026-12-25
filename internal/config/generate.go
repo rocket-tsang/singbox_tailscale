@@ -155,15 +155,25 @@ func Generate(c Config, old []byte) ([]byte, error) {
 	if !c.Server.IPv6 {
 		strategy = "ipv4_only"
 	}
+	// 控制面必须能在 Tailscale 接口就绪前解析登录域名。
+	const bootstrap, proxyDNS = "bootstrap", "via-ts"
 	return json.MarshalIndent(M{
 		"log":      M{"disabled": false, "level": "info", "timestamp": true},
 		"inbounds": ins,
 		"endpoints": []any{struct {
-			Type string `json:"type"`
+			Type           string `json:"type"`
+			DomainResolver string `json:"domain_resolver"`
 			Endpoint
-		}{"tailscale", c.Tailscale}},
+		}{Type: "tailscale", DomainResolver: bootstrap, Endpoint: c.Tailscale}},
 		"outbounds": []M{{"type": "direct", "tag": Out, "bind_interface": c.Tailscale.Interface}},
-		"dns":       M{"servers": []M{{"type": "udp", "tag": "via-ts", "server": "1.1.1.1", "detour": Out}}, "strategy": strategy},
-		"route":     M{"default_domain_resolver": "via-ts", "rules": []M{{"inbound": tags, "action": "route", "outbound": Out}}, "final": Out},
+		"dns": M{
+			"servers": []M{
+				{"type": "udp", "tag": proxyDNS, "server": "1.1.1.1", "detour": Out},
+				{"type": "local", "tag": bootstrap},
+			},
+			"strategy": strategy,
+			"final":    proxyDNS,
+		},
+		"route": M{"default_domain_resolver": proxyDNS, "rules": []M{{"inbound": tags, "action": "route", "outbound": Out}}, "final": Out},
 	}, "", "  ")
 }
