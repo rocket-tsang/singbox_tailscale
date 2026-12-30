@@ -111,6 +111,8 @@ Copy a link from `sudo sbts node` or scan a code from `sudo sbts qr` with a comp
 
 ## 📡 Subscriptions
 
+After importing `mihomo.yaml` or refreshing `/mihomo`, open `SBTS` to pick a node manually (the first is the default), select **自动选择** for latency-based switching with a 50 ms tolerance, or select **负载均衡** for consistent hashing by destination. Both groups use a 300-second health check interval and probe `https://www.gstatic.com/generate_204` through the nodes.
+
 **Local export** — Run beside the server `sing-box.json`. Substitute your entry host and choose a new directory. Keep the exported client JSON separate from the server file of the same name.
 
 ```sh

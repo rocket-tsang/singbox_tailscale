@@ -93,7 +93,16 @@ func render(nodes []Node) (map[string][]byte, error) {
 	if e != nil {
 		return nil, e
 	}
-	clash, e := yaml.Marshal(obj{"mixed-port": 7890, "allow-lan": false, "mode": "rule", "proxies": proxies, "proxy-groups": []obj{{"type": "select", "name": "SBTS", "proxies": names}}, "rules": []string{"MATCH,SBTS"}})
+	const probeURL = "https://www.gstatic.com/generate_204"
+	clash, e := yaml.Marshal(obj{
+		"mixed-port": 7890, "allow-lan": false, "mode": "rule", "proxies": proxies,
+		"proxy-groups": []obj{
+			{"type": "select", "name": "SBTS", "proxies": append(names, "自动选择", "负载均衡")},
+			{"type": "url-test", "name": "自动选择", "proxies": names, "url": probeURL, "interval": 300, "tolerance": 50},
+			{"type": "load-balance", "name": "负载均衡", "proxies": names, "url": probeURL, "interval": 300, "strategy": "consistent-hashing"},
+		},
+		"rules": []string{"MATCH,SBTS"},
+	})
 	if e != nil {
 		return nil, e
 	}
